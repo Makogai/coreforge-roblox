@@ -19,6 +19,18 @@ local Codes: { [string]: CodeDef } = {
 		Code = "FORGE2026", Active = true, ExpiresUnix = nil,
 		Reward = { BoostId = "Boost2xEnergy" },
 	},
+	MONEY2 = {
+		Code = "MONEY2", Active = true, ExpiresUnix = nil,
+		Reward = { BoostId = "Boost2xCoins" },
+	},
+	RICH2 = {
+		Code = "RICH1", Active = true, ExpiresUnix = nil,
+		Reward = { Coins = 10000000000 },
+	},
+	SHARDS = {
+		Code = "SHARDS", Active = true, ExpiresUnix = nil,
+		Reward = { CoreShards = 100000 },
+	},
 	-- Add new codes above. NEVER delete old ones (set Active = false instead)
 	-- so RedeemedCodes bookkeeping stays consistent.
 }
