@@ -1,0 +1,72 @@
+{
+  "name": "CoreForge: Infinite Isles",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Assets": {
+        "$className": "Folder",
+        "Zones": { "$className": "Folder", "$path": { "optional": "assets/Zones" } },
+        "Nodes": { "$className": "Folder", "$path": { "optional": "assets/Nodes" } },
+        "Companions": { "$className": "Folder", "$path": { "optional": "assets/Companions" } },
+        "Eggs": { "$className": "Folder", "$path": { "optional": "assets/Eggs" } },
+        "UI": { "$className": "Folder", "$path": { "optional": "assets/UI" } },
+        "Sounds": { "$className": "Folder", "$path": { "optional": "assets/Sounds" } },
+        "VFX": { "$className": "Folder", "$path": { "optional": "assets/VFX" } }
+      }
+    },
+
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      },
+      "$properties": {
+        "CharacterWalkSpeed": 16
+      }
+    },
+
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
+
+    "Workspace": {
+      "$properties": {
+        "FilteringEnabled": true
+      },
+      "World": {
+        "$className": "Folder"
+      }
+    },
+
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.35, 0.4, 0.5],
+        "OutdoorAmbient": [0.5, 0.55, 0.65],
+        "Brightness": 2.5,
+        "GlobalShadows": true,
+        "Outlines": false,
+        "Technology": "ShadowMap",
+        "ClockTime": 13.5
+      }
+    },
+
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    }
+  }
+}
