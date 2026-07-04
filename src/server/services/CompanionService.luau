@@ -30,6 +30,16 @@ local GLOBAL_HATCH_TOPIC = "CoreForge_GlobalHatch"
 -- ---------------------------------------------------------------------------
 -- Hatch
 -- ---------------------------------------------------------------------------
+-- Weighted grade pool built once (E most common -> S rarest).
+local gradePool: { { Id: string, Weight: number } } = {}
+for _, gradeId in CompanionConfig.GradeOrder do
+	table.insert(gradePool, { Id = gradeId, Weight = CompanionConfig.Grades[gradeId].Chance })
+end
+
+local function rollGrade(): string
+	return FormulaUtil.PickWeighted(gradePool, rng).Id
+end
+
 local function rollFromEgg(eggDef, ctx): string
 	local luckMult = BoostUtil.LuckWeightMultiplier(ctx)
 	local pick = FormulaUtil.PickWeighted(eggDef.Pool, rng, function(entry)
@@ -49,6 +59,9 @@ local function addCompanion(player: Player, companionId: string): any?
 		Shiny = false, -- shiny/golden evolution: future extension hook
 		Locked = false,
 		ObtainedAt = os.time(),
+		Level = 1,
+		Xp = 0,
+		Grade = rollGrade(), -- E..S, multiplies base stats (CompanionConfig.Grades)
 	}
 	local added = false
 	Services.PlayerDataService:Update(player, function(profile)
@@ -125,7 +138,7 @@ function CompanionService:Hatch(player: Player, eggId: any)
 		local companionId = rollFromEgg(eggDef, ctx)
 		local record = addCompanion(player, companionId)
 		if record then
-			table.insert(results, { CompanionId = companionId, Uid = record.Uid, Shiny = record.Shiny })
+			table.insert(results, { CompanionId = companionId, Uid = record.Uid, Shiny = record.Shiny, Grade = record.Grade })
 			announceIfRare(player, companionId)
 			local def = CompanionConfig.Companions[companionId]
 			if def then
@@ -149,9 +162,96 @@ function CompanionService:GrantFreeHatch(player: Player, eggId: string)
 	local companionId = rollFromEgg(eggDef, ctx)
 	local record = addCompanion(player, companionId)
 	if record then
-		hatchResultRemote:FireClient(player, eggId, { { CompanionId = companionId, Uid = record.Uid, Shiny = false } })
+		hatchResultRemote:FireClient(player, eggId, { { CompanionId = companionId, Uid = record.Uid, Shiny = false, Grade = record.Grade } })
 		announceIfRare(player, companionId)
 		Services.QuestService:ReportProgress(player, "Hatch", 1)
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- Pet attribute replication
+-- Replicates the equipped-pet list as a player attribute so EVERY client can
+-- render everyone's pets locally (smooth, zero network traffic).
+-- NOTE: must be defined ABOVE Equip/Unequip/Delete which call it -- it used
+-- to sit below them, so those handlers hit a nil global and errored mid-way
+-- (the "equip feels dead" bug; only the 10s refresh loop masked it).
+-- ---------------------------------------------------------------------------
+local function updatePetAttribute(player: Player)
+	local profile = Services.PlayerDataService:Get(player)
+	if not profile then
+		return
+	end
+	local pets = {}
+	for _, uid in profile.EquippedCompanions do
+		local record = profile.Companions[uid]
+		if record then
+			table.insert(pets, {
+				Id = record.Id,
+				Shiny = record.Shiny,
+				Level = record.Level or 1,
+				Grade = record.Grade or "C",
+			})
+		end
+	end
+	local encoded = HttpService:JSONEncode(pets)
+	-- compare before set: JSON key order isn't stable, and a spuriously
+	-- "changed" attribute makes every client destroy+rebuild pet models
+	if player:GetAttribute("EquippedPets") ~= encoded then
+		player:SetAttribute("EquippedPets", encoded)
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- Pet XP (leveling while equipped)
+-- Mining XP is accumulated IN MEMORY and flushed to the profile at most once
+-- per XP_FLUSH_INTERVAL (plus on leave). Writing + replicating the whole
+-- Companions table per mining hit would be pure replication spam.
+-- ---------------------------------------------------------------------------
+local xpPending: { [number]: { [string]: number } } = {} -- userId -> uid -> xp
+local XP_FLUSH_INTERVAL = 20
+
+-- Called by MiningService for every energy grant. In-memory only: cheap.
+function CompanionService:AddEquippedXp(player: Player, energyGained: number)
+	local profile = Services.PlayerDataService:Get(player)
+	if not profile or #profile.EquippedCompanions == 0 then
+		return
+	end
+	local xp = energyGained * CompanionConfig.XpPerEnergy / #profile.EquippedCompanions
+	local bucket = xpPending[player.UserId]
+	if not bucket then
+		bucket = {}
+		xpPending[player.UserId] = bucket
+	end
+	for _, uid in profile.EquippedCompanions do
+		bucket[uid] = (bucket[uid] or 0) + xp
+	end
+end
+
+local function flushXp(player: Player)
+	local bucket = xpPending[player.UserId]
+	if not bucket or next(bucket) == nil then
+		return
+	end
+	xpPending[player.UserId] = nil
+	local leveled = false
+	Services.PlayerDataService:Update(player, function(p)
+		for uid, xp in bucket do
+			local record = p.Companions[uid]
+			if record then
+				record.Xp = (record.Xp or 0) + math.floor(xp)
+				local level = record.Level or 1
+				while level < CompanionConfig.MaxLevel
+					and record.Xp >= CompanionConfig.XpForLevel(level) do
+					record.Xp -= CompanionConfig.XpForLevel(level)
+					level += 1
+					leveled = true
+				end
+				record.Level = level
+			end
+		end
+	end, { "Companions" })
+	if leveled then
+		updatePetAttribute(player) -- world billboards pick up the new level
 	end
 end
 
@@ -215,23 +315,6 @@ function CompanionService:Delete(player: Player, uid: any)
 	updatePetAttribute(player)
 end
 
--- Replicate the equipped-pet list as a player attribute so EVERY client can
--- render everyone's pets locally (smooth, zero network traffic).
-local function updatePetAttribute(player: Player)
-	local profile = Services.PlayerDataService:Get(player)
-	if not profile then
-		return
-	end
-	local pets = {}
-	for _, uid in profile.EquippedCompanions do
-		local record = profile.Companions[uid]
-		if record then
-			table.insert(pets, { Id = record.Id, Shiny = record.Shiny })
-		end
-	end
-	player:SetAttribute("EquippedPets", HttpService:JSONEncode(pets))
-end
-
 -- Rarest-companion score for leaderboards.
 function CompanionService:GetRarestScore(profile: any): number
 	local best = 0
@@ -267,6 +350,25 @@ function CompanionService:Start()
 
 	Services.PlayerDataService.ProfileLoaded:Connect(function(player)
 		updatePetAttribute(player)
+	end)
+
+	-- pet XP: periodic flush + final flush before the profile saves on leave
+	-- (ProfileReleasing fires synchronously before saveProfile)
+	task.spawn(function()
+		while true do
+			task.wait(XP_FLUSH_INTERVAL)
+			for _, player in game:GetService("Players"):GetPlayers() do
+				if Services.PlayerDataService:IsLoaded(player) then
+					flushXp(player)
+				end
+			end
+		end
+	end)
+	Services.PlayerDataService.ProfileReleasing:Connect(function(player)
+		flushXp(player)
+	end)
+	game:GetService("Players").PlayerRemoving:Connect(function(player)
+		xpPending[player.UserId] = nil -- belt-and-braces (flush already nils it)
 	end)
 	-- periodic refresh catches trades and other indirect companion changes
 	task.spawn(function()

@@ -73,9 +73,43 @@ local Companions: { [string]: CompanionDef } = {
 	THE_CORE = { Id = "THE_CORE", DisplayName = "T H E  C O R E", Rarity = "Secret", EnergyMult = 8.0, CoinMult = 8.0, ModelAsset = "TheCore", IconAsset = "TheCore", Tradable = true },
 }
 
+-- ===== Leveling & Grades ====================================================
+-- Every companion levels up from mining XP while EQUIPPED, and every hatch
+-- rolls a GRADE (E worst → S best) that multiplies the pet's base stats.
+-- Final stat = base × Grade.StatMult × (1 + (Level-1) × LevelBonusPerLevel)
+-- (× ShinyMultBonus if shiny). Composed in BoostUtil.CompanionBonus.
+
+export type GradeDef = {
+	Id: string,
+	Order: number,
+	Chance: number, -- weighted roll at hatch
+	StatMult: number,
+}
+
+local Grades: { [string]: GradeDef } = {
+	E = { Id = "E", Order = 1, Chance = 35, StatMult = 1.0 },
+	D = { Id = "D", Order = 2, Chance = 25, StatMult = 1.1 },
+	C = { Id = "C", Order = 3, Chance = 18, StatMult = 1.25 },
+	B = { Id = "B", Order = 4, Chance = 12, StatMult = 1.45 },
+	A = { Id = "A", Order = 5, Chance = 7, StatMult = 1.7 },
+	S = { Id = "S", Order = 6, Chance = 3, StatMult = 2.0 },
+}
+
 return {
 	Rarities = Rarities,
 	Companions = Companions,
 	ShinyMultBonus = ShinyMultBonus,
 	MaxStoredCompanions = 200, -- inventory cap
+
+	-- leveling
+	MaxLevel = 25,
+	LevelBonusPerLevel = 0.02, -- +2% of base stats per level above 1
+	XpPerEnergy = 1, -- mining energy -> pet XP (split across equipped pets)
+	XpForLevel = function(level: number): number
+		return math.floor(50 * level ^ 1.6) -- XP needed to go level -> level+1
+	end,
+
+	-- grades
+	Grades = Grades,
+	GradeOrder = { "E", "D", "C", "B", "A", "S" },
 }

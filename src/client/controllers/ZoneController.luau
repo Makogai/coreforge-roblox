@@ -274,15 +274,64 @@ function ZoneController:Init(controllers)
 	Controllers = controllers
 end
 
+-- ---------------------------------------------------------------------------
+-- Zone gate walls (ZonePortalGate variant, see ZONES.md):
+-- the server builds one solid ForceField wall per gate. Character physics is
+-- client-owned, so setting CanCollide=false LOCALLY opens the gate for THIS
+-- player only once they've unlocked the target island. Server gameplay
+-- (mining/selling/hatching) is zone-locked regardless -- this is pure UX.
+-- ---------------------------------------------------------------------------
+local gateWalls: { BasePart } = {}
+
+local function applyWall(wall: BasePart)
+	local target = wall:GetAttribute("GateTargetZone")
+	local unlocked = (Controllers.DataController:Get("UnlockedZones") or {})[target] == true
+	wall.LocalTransparencyModifier = unlocked and 0.5 or 0
+	wall.CanCollide = not unlocked
+end
+
+local function applyAllWalls()
+	for _, wall in gateWalls do
+		if wall.Parent then
+			applyWall(wall)
+		end
+	end
+end
+
+local function watchGateWalls()
+	local world = workspace:WaitForChild("World", 30)
+	if not world then
+		return
+	end
+	local function tryAdd(instance: Instance)
+		if instance:IsA("BasePart") and instance:GetAttribute("GateTargetZone") ~= nil then
+			table.insert(gateWalls, instance)
+			if Controllers.DataController:IsLoaded() then
+				applyWall(instance)
+			end
+		end
+	end
+	for _, descendant in world:GetDescendants() do
+		tryAdd(descendant)
+	end
+	world.DescendantAdded:Connect(tryAdd)
+end
+
 function ZoneController:Start()
 	Controllers.UIController:RegisterPanel("Zones", buildPanel, {
 		Icon = "Zones", Label = "Islands", Placement = "Rail",
 		OnOpen = refresh,
 	})
 
+	task.spawn(watchGateWalls)
+	Controllers.DataController.Loaded:Connect(applyAllWalls)
+
 	Controllers.DataController.Changed:Connect(function(key: string)
 		if key == "UnlockedZones" or key == "Coins" or key == "RunLifetimeCoins" or key == "CurrentZone" then
 			refresh()
+		end
+		if key == "UnlockedZones" then
+			applyAllWalls()
 		end
 	end)
 

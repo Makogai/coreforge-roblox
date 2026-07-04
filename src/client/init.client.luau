@@ -71,6 +71,7 @@ local initOrder = {
 	"CompanionController",
 	"QuestController",
 	"ZoneController",
+	"RanksController", -- takes Trade's rail slot (trading is dormant)
 	"TradeController",
 	"GiftController",
 	"LeaderboardController",

@@ -1,63 +1,146 @@
 --!strict
--- NametagService: overhead rank banner above every player (VIP crown,
--- Ascension stars) + replicated attributes the client chat tagger reads.
--- Extend RANK_LINE to add more show-off ranks (event winner, top-10, etc).
+-- NametagService: the overhead identity banner above every player.
+-- Two-line design:
+--   line 1: rank-colored TITLE pill (from RankConfig via the RankTier
+--           attribute set by RankService) + inline 👑 VIP + ✦ ascensions
+--   line 2: the player's DisplayName
+-- The engine's own overhead name is suppressed (DisplayDistanceType.None --
+-- note this also hides the default health bar, fine for a simulator).
+-- ChatTagController reads the same attributes for chat prefixes.
 
 local Players = game:GetService("Players")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local RankConfig = require(Shared.config.RankConfig)
 
 local NametagService = {}
 local Services: any
 
 local VIP_COLOR = Color3.fromRGB(255, 200, 60)
 local ASC_COLOR = Color3.fromRGB(200, 100, 255)
+local NAME_COLOR = Color3.fromRGB(245, 247, 252)
+local PILL_TEXT = Color3.fromRGB(10, 14, 24)
 
-local function rankText(player: Player): (string, Color3)
-	local parts = {}
-	if player:GetAttribute("IsVIP") then
-		table.insert(parts, "👑 VIP")
+local function rankFor(player: Player): RankConfig.RankDef
+	local tier = player:GetAttribute("RankTier")
+	local ranks = RankConfig.Ranks
+	if type(tier) == "number" and ranks[tier] then
+		return ranks[tier]
 	end
-	local ascensions = player:GetAttribute("Ascensions")
-	if type(ascensions) == "number" and ascensions > 0 then
-		table.insert(parts, `✦ {ascensions}`)
-	end
-	local color = player:GetAttribute("IsVIP") and VIP_COLOR or ASC_COLOR
-	return table.concat(parts, "  "), color
+	return ranks[1]
+end
+
+local function buildTag(head: BasePart): BillboardGui
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "RankTag"
+	billboard.Size = UDim2.fromOffset(220, 48)
+	billboard.StudsOffset = Vector3.new(0, 3.1, 0)
+	billboard.MaxDistance = 100
+	billboard.LightInfluence = 0
+	billboard.ResetOnSpawn = false
+
+	-- line 1: [✦N] [ TITLE PILL ] [👑]  (auto-centered row)
+	local topRow = Instance.new("Frame")
+	topRow.Name = "TopRow"
+	topRow.BackgroundTransparency = 1
+	topRow.Size = UDim2.new(1, 0, 0, 22)
+	topRow.Parent = billboard
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 4)
+	layout.Parent = topRow
+
+	local ascLabel = Instance.new("TextLabel")
+	ascLabel.Name = "Asc"
+	ascLabel.BackgroundTransparency = 1
+	ascLabel.AutomaticSize = Enum.AutomaticSize.X
+	ascLabel.Size = UDim2.fromOffset(0, 20)
+	ascLabel.Font = Enum.Font.GothamBold
+	ascLabel.TextSize = 12
+	ascLabel.TextColor3 = ASC_COLOR
+	ascLabel.TextStrokeTransparency = 0.5
+	ascLabel.Text = ""
+	ascLabel.LayoutOrder = 1
+	ascLabel.Parent = topRow
+
+	local pill = Instance.new("TextLabel")
+	pill.Name = "TitlePill"
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, 18)
+	pill.Font = Enum.Font.FredokaOne
+	pill.TextSize = 11
+	pill.TextColor3 = PILL_TEXT
+	pill.Text = ""
+	pill.LayoutOrder = 2
+	pill.Parent = topRow
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = pill
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = pill
+
+	local vipLabel = Instance.new("TextLabel")
+	vipLabel.Name = "Vip"
+	vipLabel.BackgroundTransparency = 1
+	vipLabel.AutomaticSize = Enum.AutomaticSize.X
+	vipLabel.Size = UDim2.fromOffset(0, 20)
+	vipLabel.Font = Enum.Font.GothamBold
+	vipLabel.TextSize = 13
+	vipLabel.TextColor3 = VIP_COLOR
+	vipLabel.Text = ""
+	vipLabel.LayoutOrder = 3
+	vipLabel.Parent = topRow
+
+	-- line 2: display name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "PlayerName"
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Size = UDim2.new(1, 0, 0, 22)
+	nameLabel.Position = UDim2.fromOffset(0, 24)
+	nameLabel.Font = Enum.Font.FredokaOne
+	nameLabel.TextSize = 15
+	nameLabel.TextColor3 = NAME_COLOR
+	nameLabel.TextStrokeTransparency = 0.4
+	nameLabel.Text = ""
+	nameLabel.Parent = billboard
+
+	billboard.Parent = head
+	return billboard
 end
 
 local function refreshTag(player: Player)
 	local character = player.Character
-	local head = character and character:FindFirstChild("Head")
+	local head = character and character:FindFirstChild("Head") :: BasePart?
 	if not head then
 		return
 	end
-	local text, color = rankText(player)
 	local billboard = head:FindFirstChild("RankTag") :: BillboardGui?
-	if text == "" then
-		if billboard then
-			billboard.Enabled = false
-		end
+	if not billboard then
+		billboard = buildTag(head)
+	end
+	local rank = rankFor(player)
+	local topRow = billboard:FindFirstChild("TopRow")
+	local nameLabel = billboard:FindFirstChild("PlayerName") :: TextLabel?
+	if not topRow or not nameLabel then
 		return
 	end
-	if not billboard then
-		billboard = Instance.new("BillboardGui")
-		billboard.Name = "RankTag"
-		billboard.Size = UDim2.fromOffset(200, 26)
-		billboard.StudsOffset = Vector3.new(0, 2.6, 0) -- above the default name
-		billboard.MaxDistance = 100
-		local label = Instance.new("TextLabel")
-		label.Name = "Label"
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.fromScale(1, 1)
-		label.Font = Enum.Font.GothamBold
-		label.TextSize = 16
-		label.TextStrokeTransparency = 0.4
-		label.Parent = billboard
-		billboard.Parent = head
-	end
-	billboard.Enabled = true
-	local label = billboard:FindFirstChild("Label") :: TextLabel
-	label.Text = text
-	label.TextColor3 = color
+
+	local pill = topRow:FindFirstChild("TitlePill") :: TextLabel
+	pill.Text = `{rank.Emoji} {rank.Title:upper()}`
+	pill.BackgroundColor3 = rank.Color
+
+	local ascensions = player:GetAttribute("Ascensions")
+	local ascLabel = topRow:FindFirstChild("Asc") :: TextLabel
+	ascLabel.Text = (type(ascensions) == "number" and ascensions > 0) and `✦{ascensions}` or ""
+
+	local vipLabel = topRow:FindFirstChild("Vip") :: TextLabel
+	vipLabel.Text = player:GetAttribute("IsVIP") and "👑" or ""
+
+	nameLabel.Text = player.DisplayName
 end
 
 local function refreshAttributes(player: Player)
@@ -77,10 +160,22 @@ end
 function NametagService:Start()
 	Services.PlayerDataService.ProfileLoaded:Connect(function(player)
 		refreshAttributes(player)
-		player.CharacterAdded:Connect(function()
-			task.wait(0.5)
+		player:GetAttributeChangedSignal("RankTier"):Connect(function()
 			refreshTag(player)
 		end)
+		player.CharacterAdded:Connect(function(character)
+			task.wait(0.5)
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+			refreshTag(player)
+		end)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
 	end)
 	-- periodic refresh catches pass purchases and ascensions mid-session
 	task.spawn(function()

@@ -18,7 +18,8 @@ Everything happens in ONE game/place. A zone = **one config entry** (code) +
    | `SellStation` | the Forge (sell/refine) | no (default position used) |
    | `UpgradeNPC` | upgrade station | Starter Island only |
    | `Egg` | the zone's egg | no |
-   | `ZonePortalNext` | portal to the NEXT island | no |
+   | `ZonePortalNext` | OPEN portal to the NEXT island (auto-unlock) | no |
+   | `ZonePortalGate` | GATED portal + energy wall — see "Portal variants" below. **The marker Part's size/rotation = the wall's** | no |
    | `ZonePortalBack` | portal to the PREVIOUS island | no |
    | `AscensionPortal` | ascension portal | Void Island only |
 
@@ -51,6 +52,37 @@ only the model's own shape and marker placement inside it.
    `assets/Zones/<NewZoneId>.rbxm`.
 6. Play. Unlocking, portals, travel UI, mining, egg — all pick it up
    automatically from config.
+
+## Portal variants & gates
+
+There are **two kinds of next-island portals**, chosen per island by which
+marker Part you place inside the island model:
+
+### 1. OPEN portal — `ZonePortalNext` (default)
+The classic simulator flow. The portal prompt says **Travel**; holding it
+**auto-unlocks** the target island if the player meets the requirements
+(coins are deducted right there), then teleports. No marker at all → the
+portal is placed automatically at the island's edge.
+
+### 2. GATED portal — `ZonePortalGate`
+Place a Part named `ZonePortalGate` instead. This builds:
+- a portal whose prompt says **Enter** and **never spends coins** — it only
+  teleports players who have *already* unlocked the target island (unlocking
+  happens in the **Islands menu**). Locked players get a toast telling them
+  what's required.
+- a translucent **energy wall** exactly where (and exactly as big as) your
+  marker Part — so *size and rotate the marker like the wall you want*.
+  The wall is per-player: solid while the target island is locked for you,
+  then fades and stops colliding once you unlock it. (Character physics is
+  client-owned, so local collision works per player.)
+
+Use the gate when the next island should feel like a milestone unlocked
+deliberately from the menu; use the open portal for the friction-free
+"walk up and pay" flow. If both markers exist, the gate wins.
+
+**Cheaters flying over walls get nothing**: mining, selling and hatching are
+all server-validated against `UnlockedZones` regardless of where a character
+physically stands. Walls and gates are presentation; the server is the law.
 
 ## C. Player spawns — how they work & how to set them
 

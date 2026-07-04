@@ -156,6 +156,37 @@ local function buildCompanionCard(parent: Instance, order: number, uid: string, 
 		tag.Parent = art
 	end
 
+	-- grade badge (top-right of art) + level pill (bottom-right of art)
+	local grade = record.Grade or "C"
+	local gradeColor = (Theme.GradeColors :: any)[grade] or Theme.Colors.TextSoft
+	local gradeBadge = Instance.new("TextLabel")
+	gradeBadge.AnchorPoint = Vector2.new(1, 0)
+	gradeBadge.Position = UDim2.new(1, -6, 0, 6)
+	gradeBadge.Size = UDim2.fromOffset(22, 22)
+	gradeBadge.BackgroundColor3 = gradeColor
+	gradeBadge.Font = Theme.Font
+	gradeBadge.Text = grade
+	gradeBadge.TextSize = 13
+	gradeBadge.TextColor3 = Theme.Colors.PanelDeep
+	gradeBadge.ZIndex = 3
+	Components.ApplyCorner(gradeBadge, UDim.new(0, 7))
+	gradeBadge.Parent = art
+
+	local levelPill = Instance.new("TextLabel")
+	levelPill.AnchorPoint = Vector2.new(1, 1)
+	levelPill.Position = UDim2.new(1, -6, 1, -6)
+	levelPill.Size = UDim2.fromOffset(0, 16)
+	levelPill.AutomaticSize = Enum.AutomaticSize.X
+	levelPill.BackgroundColor3 = Theme.Colors.PanelDeep
+	levelPill.BackgroundTransparency = 0.2
+	levelPill.Font = Theme.FontBold
+	levelPill.Text = ` Lv {record.Level or 1} `
+	levelPill.TextSize = 9
+	levelPill.TextColor3 = Theme.Colors.TextPrimary
+	levelPill.ZIndex = 3
+	Components.ApplyCorner(levelPill, UDim.new(1, 0))
+	levelPill.Parent = art
+
 	local name = Components.Label({
 		Text = (record.Shiny and "✨ " or "") .. def.DisplayName,
 		Size = UDim2.new(1, -20, 0, 17),
@@ -578,6 +609,19 @@ local function showHatchReveal(results: { any })
 		})
 		rarityLabel.ZIndex = 52
 
+		-- hatch GRADE (E..S) -- the roll players hunt for
+		local resultGrade = result.Grade or "C"
+		local gradeLabel = Components.Label({
+			Text = `GRADE {resultGrade}`,
+			Size = UDim2.new(1, -16, 0, 18),
+			Position = UDim2.fromOffset(8, 172),
+			TextSize = 13,
+			Color = (Theme.GradeColors :: any)[resultGrade] or Theme.Colors.TextSoft,
+			XAlign = Enum.TextXAlignment.Center,
+			Parent = card,
+		})
+		gradeLabel.ZIndex = 52
+
 		card.Size = UDim2.fromOffset(0, 0)
 		TweenService:Create(card, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 			{ Size = UDim2.fromOffset(170, 210) }):Play()
@@ -625,6 +669,57 @@ local function makePetSafe(instance: Instance)
 	end
 end
 
+-- Floating name above a world pet: pet name (rarity color) + "Lv N · Grade".
+-- Built once per model inside syncPetsFor -- text never updates per-frame;
+-- level-ups refresh via the EquippedPets attribute (which rebuilds models).
+local function attachPetBillboard(model: Instance, pet: any)
+	local def = CompanionConfig.Companions[pet.Id]
+	if not def then
+		return
+	end
+	local adornee: BasePart? = if model:IsA("BasePart")
+		then model
+		elseif model:IsA("Model") then (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart"))
+		else nil
+	if not adornee then
+		return
+	end
+	local rarityColor = (Theme.RarityColors :: any)[def.Rarity] or Theme.Colors.TextPrimary
+	local grade = pet.Grade or "C"
+	local gradeColor = (Theme.GradeColors :: any)[grade] or Theme.Colors.TextSoft
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "PetTag"
+	billboard.Adornee = adornee
+	billboard.Size = UDim2.fromOffset(120, 34)
+	billboard.StudsOffset = Vector3.new(0, 2.2, 0)
+	billboard.MaxDistance = 60
+	billboard.LightInfluence = 0
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Size = UDim2.new(1, 0, 0, 18)
+	nameLabel.Font = Theme.Font
+	nameLabel.Text = (pet.Shiny and "✨ " or "") .. def.DisplayName
+	nameLabel.TextSize = 12
+	nameLabel.TextColor3 = rarityColor
+	nameLabel.TextStrokeTransparency = 0.5
+	nameLabel.Parent = billboard
+
+	local infoLabel = Instance.new("TextLabel")
+	infoLabel.BackgroundTransparency = 1
+	infoLabel.Size = UDim2.new(1, 0, 0, 14)
+	infoLabel.Position = UDim2.fromOffset(0, 18)
+	infoLabel.Font = Enum.Font.GothamBold
+	infoLabel.Text = `Lv {pet.Level or 1} · {grade}`
+	infoLabel.TextSize = 9
+	infoLabel.TextColor3 = gradeColor
+	infoLabel.TextStrokeTransparency = 0.6
+	infoLabel.Parent = billboard
+
+	billboard.Parent = adornee
+end
+
 local function syncPetsFor(plr: Player)
 	local old = petModels[plr]
 	if old then
@@ -667,6 +762,9 @@ local function syncPetsFor(plr: Player)
 			end
 			model.Name = `Pet_{plr.Name}`
 			model.Parent = workspace
+			if not skipLights then -- LowGraphics: skip billboards too
+				attachPetBillboard(model, pet)
+			end
 			table.insert(models, model)
 		end
 	end

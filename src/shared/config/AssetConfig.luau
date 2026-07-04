@@ -64,6 +64,20 @@ local AssetConfig = {
 	-- pet models (Creator Store or custom) as they're made.
 	Companions = {}, -- filled below programmatically for placeholders
 
+	-- ===== Pickaxes ==========================================================
+	-- Placeholder: a simple "handle + head" is faked with one elongated part;
+	-- drop real models into ReplicatedStorage/Assets/Pickaxes/<key> to replace.
+	Pickaxes = {
+		Wooden = { Model = "Pickaxes/Wooden", Placeholder = { Shape = "Block", Color = Color3.fromRGB(140, 100, 60), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Wood" } },
+		Stone = { Model = "Pickaxes/Stone", Placeholder = { Shape = "Block", Color = Color3.fromRGB(130, 130, 135), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Slate" } },
+		Iron = { Model = "Pickaxes/Iron", Placeholder = { Shape = "Block", Color = Color3.fromRGB(180, 185, 195), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Metal" } },
+		Golden = { Model = "Pickaxes/Golden", Placeholder = { Shape = "Block", Color = Color3.fromRGB(255, 200, 60), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Metal", Glow = true } },
+		Crystal = { Model = "Pickaxes/Crystal", Placeholder = { Shape = "Block", Color = Color3.fromRGB(120, 220, 255), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Glass", Glow = true } },
+		Ember = { Model = "Pickaxes/Ember", Placeholder = { Shape = "Block", Color = Color3.fromRGB(255, 110, 60), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Neon", Glow = true } },
+		Frost = { Model = "Pickaxes/Frost", Placeholder = { Shape = "Block", Color = Color3.fromRGB(150, 210, 255), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Ice", Glow = true } },
+		Void = { Model = "Pickaxes/Void", Placeholder = { Shape = "Block", Color = Color3.fromRGB(150, 90, 220), Size = Vector3.new(0.5, 3.2, 0.5), Material = "Neon", Glow = true } },
+	},
+
 	-- ===== Stations ==========================================================
 	Stations = {
 		SellStation = { Model = "Zones/SellStation", Placeholder = { Shape = "Block", Color = Color3.fromRGB(255, 200, 60), Size = Vector3.new(8, 6, 8), Material = "Metal", Glow = true } },

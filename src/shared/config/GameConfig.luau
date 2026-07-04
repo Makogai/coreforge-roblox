@@ -4,10 +4,14 @@
 
 local GameConfig = {
 	GameName = "CoreForge: Infinite Isles",
-	DataVersion = 1, -- bump when PlayerData template changes (see PlayerDataService migrations)
+	DataVersion = 2, -- bump when PlayerData template changes (see PlayerDataService migrations)
+	-- v2: companion records gained Level/Xp/Grade; profiles gained Pickaxes/EquippedPickaxe
 
 	Flags = {
-		TradingEnabled = true,
+		-- Trading is OUT OF SCOPE for launch (economy-boosting risk). All the
+		-- code stays dormant behind this flag -- flip to true to bring it back
+		-- (server TradeService + client TradeController both early-return).
+		TradingEnabled = false,
 		GiftingEnabled = true,
 		EventsEnabled = false, -- flip on when a live event is configured in EventConfig
 		SubscriptionsEnabled = false, -- Core Club; safe to leave off
@@ -55,6 +59,7 @@ local GameConfig = {
 		Hatch = { 3, 0.5 },
 		Equip = { 8, 2 },
 		QuestClaim = { 4, 1 },
+		PickaxeAction = { 5, 1 },
 		TradeAction = { 10, 2 },
 		GiftAction = { 4, 0.5 },
 		ZoneAction = { 5, 1 },

@@ -12,6 +12,7 @@
 --   ShowQuestTracker -> HUD right-side quest tracker visibility
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local GameConfig = require(Shared.config.GameConfig)
 local Remotes = require(Shared.modules.Remotes)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
@@ -100,6 +101,9 @@ local function buildPanel(parent: Instance): Frame
 		}).TextYAlignment = Enum.TextYAlignment.Bottom
 
 		for _, item in section.Items do
+			if item.Key == "TradesEnabled" and not GameConfig.Flags.TradingEnabled then
+				continue -- trading is dormant; hide its opt-out toggle
+			end
 			order += 1
 			local row = Components.Row(scroll, 44)
 			row.Size = UDim2.new(1, -8, 0, 44)

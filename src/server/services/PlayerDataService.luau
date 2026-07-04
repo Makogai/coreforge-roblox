@@ -26,6 +26,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GameConfig = require(Shared.config.GameConfig)
 local ZoneConfig = require(Shared.config.ZoneConfig)
 local QuestConfig = require(Shared.config.QuestConfig)
+local PickaxeConfig = require(Shared.config.PickaxeConfig)
 local TableUtil = require(Shared.modules.TableUtil)
 local Signal = require(Shared.modules.Signal)
 local Remotes = require(Shared.modules.Remotes)
@@ -56,6 +57,10 @@ local function makeTemplate()
 
 		Upgrades = {},
 		AscensionUpgrades = {},
+
+		-- gear: pickaxes survive Ascension (permanent account progress)
+		Pickaxes = { [PickaxeConfig.StarterPickaxe] = { Level = 0 } },
+		EquippedPickaxe = PickaxeConfig.StarterPickaxe,
 
 		Companions = {},
 		EquippedCompanions = {},
@@ -103,9 +108,20 @@ end
 -- Add an entry whenever you bump GameConfig.DataVersion.
 -- ===========================================================================
 local Migrations: { [number]: (profile: any) -> () } = {
-	-- [2] = function(profile)
-	-- 	profile.NewField = 0
-	-- end,
+	-- v2: companion records gained Level/Xp/Grade. These are SUB-TABLE fields
+	-- on existing records, which Reconcile can't reach (it only fills missing
+	-- template keys). Idempotent via `or` defaults. Do NOT touch keys that v1
+	-- profiles aren't guaranteed to have (Pickaxes etc. come from Reconcile,
+	-- which runs AFTER migrations).
+	[2] = function(profile)
+		if type(profile.Companions) == "table" then
+			for _, record in profile.Companions do
+				record.Level = record.Level or 1
+				record.Xp = record.Xp or 0
+				record.Grade = record.Grade or "C"
+			end
+		end
+	end,
 }
 
 -- ===========================================================================

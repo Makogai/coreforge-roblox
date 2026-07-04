@@ -43,6 +43,7 @@ local initOrder = {
 	"EconomyService",
 	"MiningService",
 	"UpgradeService",
+	"PickaxeService",
 	"ZoneService",
 	"CompanionService",
 	"DailyRewardService",

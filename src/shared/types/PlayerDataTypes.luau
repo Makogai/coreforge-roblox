@@ -8,6 +8,9 @@ export type CompanionRecord = {
 	Shiny: boolean, -- golden/shiny evolution flag (future extension)
 	Locked: boolean, -- player-set trade/delete protection
 	ObtainedAt: number, -- unix
+	Level: number, -- 1..CompanionConfig.MaxLevel (XP while equipped)
+	Xp: number, -- progress toward next level
+	Grade: string, -- E/D/C/B/A/S rolled at hatch (CompanionConfig.Grades)
 }
 
 export type QuestProgress = {
@@ -57,6 +60,10 @@ export type PlayerData = {
 	-- Progression
 	Upgrades: { [string]: number }, -- coin upgrades (reset on ascension)
 	AscensionUpgrades: { [string]: number }, -- shard upgrades (permanent)
+
+	-- Gear (permanent: survives Ascension)
+	Pickaxes: { [string]: { Level: number } }, -- owned pickaxes by id
+	EquippedPickaxe: string,
 
 	-- Companions
 	Companions: { [string]: CompanionRecord }, -- keyed by Uid

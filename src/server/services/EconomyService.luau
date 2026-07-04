@@ -63,6 +63,11 @@ local function performSell(player: Player, zoneId: string, efficiency: number): 
 	if energy <= 0 then
 		return 0, 0
 	end
+	-- lock hardening: never sell against a zone the player hasn't unlocked
+	-- (AutoSell trusts profile.CurrentZone; this closes that trust gap)
+	if not profile.UnlockedZones[zoneId] then
+		return 0, 0
+	end
 	local zoneDef = ZoneConfig.Zones[zoneId] or ZoneConfig.Zones[ZoneConfig.DefaultZone]
 
 	local coins = math.floor(energy * zoneDef.SellMultiplier * BoostUtil.CoinMultiplier(ctx) * efficiency)

@@ -317,6 +317,8 @@ function UIController:BuildClientContext(): BoostUtil.MultiplierContext?
 		AscensionUpgrades = Data:Get("AscensionUpgrades") or {},
 		Companions = Data:Get("Companions") or {},
 		EquippedCompanions = Data:Get("EquippedCompanions") or {},
+		Pickaxes = Data:Get("Pickaxes") or {},
+		EquippedPickaxe = Data:Get("EquippedPickaxe"),
 		Boosts = Data:Get("Boosts") or {},
 		Passes = Data.Passes,
 		HasCoreClub = false,

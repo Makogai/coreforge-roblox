@@ -68,6 +68,16 @@ Theme.RarityColors = {
 	Secret = Color3.fromRGB(255, 110, 175),
 }
 
+-- Pet grade colors (E worst -> S best; used on cards, billboards, reveals)
+Theme.GradeColors = {
+	E = Color3.fromRGB(139, 152, 184), -- slate
+	D = Color3.fromRGB(170, 180, 200),
+	C = Color3.fromRGB(70, 220, 140), -- green
+	B = Color3.fromRGB(77, 141, 255), -- blue
+	A = Color3.fromRGB(176, 131, 255), -- purple
+	S = Color3.fromRGB(255, 214, 107), -- bright gold
+}
+
 -- Feature accents per panel (from design navDefs / panelMeta)
 Theme.FeatureColors = {
 	Upgrades = Theme.Colors.Accent,
@@ -78,6 +88,7 @@ Theme.FeatureColors = {
 	Zones = Theme.Colors.Blue,
 	Trade = Theme.Colors.Blue,
 	Gifts = Theme.Colors.Purple,
+	Ranks = Theme.Colors.Gold,
 	Leaderboards = Theme.Colors.Gold,
 	Mail = Theme.Colors.Blue,
 	News = Theme.Colors.Purple,
@@ -193,7 +204,7 @@ Theme.LowGraphics = false
 -- Emoji glyphs shown inside icon chips until real image ids exist in UIAssets.
 Theme.EmojiIcons = {
 	Upgrades = "⛏️", Shop = "🛒", Companions = "🐾", Quests = "📜",
-	Daily = "📅", Zones = "🏝️", Trade = "🔄", Gifts = "🎁",
+	Daily = "📅", Zones = "🏝️", Trade = "🔄", Gifts = "🎁", Ranks = "🎖️",
 	Leaderboards = "🏆", Mail = "✉️", News = "📣", Settings = "⚙️",
 	Coins = "🪙", Gems = "💎", Zone = "🗺️", Ascensions = "✨",
 	Energy = "⚡", SellAll = "💰", VIP = "👑", Event = "🔥",
@@ -209,6 +220,7 @@ Theme.PanelSubtitles = {
 	Zones = "Explore new mining grounds",
 	Trade = "Trade safely with other players",
 	Gifts = "Sent & received gifts",
+	Ranks = "Climb the tier ladder",
 	Leaderboards = "See how you stack up",
 	Mail = "Messages & attachments",
 	News = "Updates & events",

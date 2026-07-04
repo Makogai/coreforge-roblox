@@ -8,6 +8,7 @@
 
 local UpgradeConfig = require(script.Parent.Parent.config.UpgradeConfig)
 local CompanionConfig = require(script.Parent.Parent.config.CompanionConfig)
+local PickaxeConfig = require(script.Parent.Parent.config.PickaxeConfig)
 local BalanceConfig = require(script.Parent.Parent.config.BalanceConfig)
 local GameConfig = require(script.Parent.Parent.config.GameConfig)
 local FormulaUtil = require(script.Parent.FormulaUtil)
@@ -17,6 +18,8 @@ export type MultiplierContext = {
 	AscensionUpgrades: { [string]: number },
 	Companions: { [string]: any }, -- uid -> companion record
 	EquippedCompanions: { string }, -- uids
+	Pickaxes: { [string]: any }, -- pickaxeId -> { Level }
+	EquippedPickaxe: string?,
 	Boosts: { [string]: number }, -- boostId -> expiry unix
 	Passes: { [string]: boolean }, -- passKey -> owned
 	HasCoreClub: boolean,
@@ -47,6 +50,9 @@ function BoostUtil.IsBoostActive(ctx: MultiplierContext, effect: string): boolea
 end
 
 -- Sum of equipped companion bonuses for a stat ("EnergyMult" | "CoinMult").
+-- Each pet's base stat scales by its hatch GRADE and its LEVEL:
+--   base × Grade.StatMult × (1 + (Level-1) × LevelBonusPerLevel) [× shiny]
+-- Nil-safe defaults keep un-migrated / in-flight records from crashing.
 function BoostUtil.CompanionBonus(ctx: MultiplierContext, stat: string): number
 	local total = 0
 	for _, uid in ctx.EquippedCompanions do
@@ -55,6 +61,12 @@ function BoostUtil.CompanionBonus(ctx: MultiplierContext, stat: string): number
 			local def = CompanionConfig.Companions[record.Id]
 			if def then
 				local bonus = (def :: any)[stat] or 0
+				local grade = CompanionConfig.Grades[record.Grade or "C"]
+				if grade then
+					bonus *= grade.StatMult
+				end
+				local level = record.Level or 1
+				bonus *= 1 + (level - 1) * CompanionConfig.LevelBonusPerLevel
 				if record.Shiny then
 					bonus *= CompanionConfig.ShinyMultBonus
 				end
@@ -63,6 +75,18 @@ function BoostUtil.CompanionBonus(ctx: MultiplierContext, stat: string): number
 		end
 	end
 	return total
+end
+
+-- Power of the equipped pickaxe (base + per-level). Missing/unknown -> 1 so
+-- damage can never zero out from a bad save state.
+function BoostUtil.PickaxePower(ctx: MultiplierContext): number
+	local def = PickaxeConfig.Pickaxes[ctx.EquippedPickaxe or ""]
+	if not def then
+		return 1
+	end
+	local owned = ctx.Pickaxes[def.Id]
+	local level = (owned and owned.Level) or 0
+	return PickaxeConfig.Power(def, level)
 end
 
 function BoostUtil.FriendBoost(ctx: MultiplierContext): number
@@ -110,10 +134,10 @@ function BoostUtil.LuckWeightMultiplier(ctx: MultiplierContext): number
 	return mult
 end
 
--- Mining damage per hit.
+-- Mining damage per hit: upgrade × equipped pickaxe × permanent shard mult.
 function BoostUtil.MiningDamage(ctx: MultiplierContext): number
 	local power = upgradeValue(ctx.Upgrades, "MiningPower")
-	return power * upgradeValue(ctx.AscensionUpgrades, "ShardMiningMult")
+	return power * BoostUtil.PickaxePower(ctx) * upgradeValue(ctx.AscensionUpgrades, "ShardMiningMult")
 end
 
 -- Backpack capacity.

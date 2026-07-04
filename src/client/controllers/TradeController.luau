@@ -458,6 +458,9 @@ function TradeController:Init(controllers)
 end
 
 function TradeController:Start()
+	if not GameConfig.Flags.TradingEnabled then
+		return -- trading dormant: no rail button, no remote listeners
+	end
 	Controllers.UIController:RegisterPanel("Trade", buildPanel, {
 		Icon = "Trade", Label = "Trade", Placement = "Rail",
 		OnOpen = function()

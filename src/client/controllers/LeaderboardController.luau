@@ -255,7 +255,7 @@ end
 
 function LeaderboardController:Start()
 	Controllers.UIController:RegisterPanel("Leaderboards", buildPanel, {
-		Icon = "Leaderboards", Label = "Ranks", Placement = "Utility",
+		Icon = "Leaderboards", Label = "Boards", Placement = "Utility",
 		OnOpen = function()
 			loadBoard(currentStat)
 		end,

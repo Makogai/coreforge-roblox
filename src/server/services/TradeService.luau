@@ -387,6 +387,9 @@ function TradeService:Init(services)
 end
 
 function TradeService:Start()
+	if not GameConfig.Flags.TradingEnabled then
+		return -- trading dormant: no handlers connected, remotes stay inert
+	end
 	Remotes.GetEvent("Trading", "RequestTrade").OnServerEvent:Connect(requestTrade)
 	Remotes.GetEvent("Trading", "RespondRequest").OnServerEvent:Connect(respondRequest)
 	Remotes.GetEvent("Trading", "OfferItem").OnServerEvent:Connect(offerItem)

@@ -118,7 +118,7 @@ local function buildZone(zoneDef, zonesRoot: Folder)
 	local MARKER_NAMES = {
 		SellStation = true, UpgradeNPC = true, AscensionPortal = true,
 		Egg = true, ZonePortalNext = true, ZonePortalBack = true, EventNodeSpawn = true,
-		PlayerSpawn = true,
+		PlayerSpawn = true, ZonePortalGate = true,
 	}
 	if islandModel then
 		for _, descendant in islandModel:GetDescendants() do
@@ -224,10 +224,40 @@ local function buildZone(zoneDef, zonesRoot: Folder)
 		end
 	end
 	if nextZone then
-		local portal = buildStation("ZonePortal", stationPos("ZonePortalNext", Vector3.new(zoneDef.IslandSize.X * 0.4, 0, 0)),
-			{ StationType = "ZonePortal", ZoneId = zoneDef.Id, TargetZone = nextZone.Id }, stations)
-		if portal then
-			makePrompt(primaryPart(portal), "Travel", nextZone.DisplayName, 0.5)
+		local gateMarker = markers.ZonePortalGate
+		if gateMarker then
+			-- GATED variant (see ZONES.md "Portal variants & gates"):
+			-- the prompt NEVER auto-unlocks -- it only teleports players who
+			-- already unlocked the target (unlock happens in the Islands menu)
+			-- and a translucent energy wall physically blocks locked players
+			-- (per-player collision handled client-side; server gameplay is
+			-- zone-locked regardless). Marker Part's size = wall size.
+			local portal = buildStation("ZonePortal", gateMarker.Position,
+				{ StationType = "ZonePortalGate", ZoneId = zoneDef.Id, TargetZone = nextZone.Id }, stations)
+			if portal then
+				makePrompt(primaryPart(portal), "Enter", nextZone.DisplayName, 0.5)
+			end
+
+			local wall = Instance.new("Part")
+			wall.Name = "ZoneGateWall"
+			wall.Anchored = true
+			wall.CanCollide = true
+			wall.CanQuery = false
+			wall.Transparency = 0.45
+			wall.Material = Enum.Material.ForceField
+			wall.Color = nextZone.ThemeColor
+			wall.Size = gateMarker.Size
+			wall.CFrame = gateMarker.CFrame
+			wall:SetAttribute("GateTargetZone", nextZone.Id)
+			wall.Parent = zoneFolder
+		else
+			-- OPEN variant (default): prompt auto-unlocks when affordable,
+			-- then teleports (ZoneService.TeleportToZone default path)
+			local portal = buildStation("ZonePortal", stationPos("ZonePortalNext", Vector3.new(zoneDef.IslandSize.X * 0.4, 0, 0)),
+				{ StationType = "ZonePortal", ZoneId = zoneDef.Id, TargetZone = nextZone.Id }, stations)
+			if portal then
+				makePrompt(primaryPart(portal), "Travel", nextZone.DisplayName, 0.5)
+			end
 		end
 	end
 	-- Portal BACK to the previous zone

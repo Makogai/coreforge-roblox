@@ -161,6 +161,7 @@ local function grantEnergy(player: Player, ctx, amount: number): number
 		Services.PlayerDataService:AddCurrency(player, "Energy", granted)
 		Services.QuestService:ReportProgress(player, "MineEnergy", granted)
 		Services.TutorialService:ReportProgress(player, "MineEnergy", granted)
+		Services.CompanionService:AddEquippedXp(player, granted) -- in-memory only
 	end
 	return granted
 end

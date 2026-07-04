@@ -71,7 +71,7 @@ function ZoneService:UnlockZone(player: Player, zoneId: any)
 	Services.NotifyService:Notify(player, "success", `{def.DisplayName} unlocked!`)
 end
 
-function ZoneService:TeleportToZone(player: Player, zoneId: any)
+function ZoneService:TeleportToZone(player: Player, zoneId: any, allowAutoUnlock: boolean?)
 	if type(zoneId) ~= "string" then
 		return
 	end
@@ -84,7 +84,14 @@ function ZoneService:TeleportToZone(player: Player, zoneId: any)
 		return
 	end
 	if not profile.UnlockedZones[zoneId] then
-		-- try to unlock in one step (portal UX: hold prompt to unlock+travel)
+		if allowAutoUnlock == false then
+			-- gated portals never spend the player's coins from a prompt
+			local _, reason = self:CanUnlock(player, zoneId)
+			zoneResultRemote:FireClient(player, zoneId, false,
+				reason or `Unlock {def.DisplayName} from the Islands menu!`)
+			return
+		end
+		-- try to unlock in one step (open portal UX: hold prompt to unlock+travel)
 		local ok = select(1, self:CanUnlock(player, zoneId))
 		if ok then
 			self:UnlockZone(player, zoneId)
@@ -169,10 +176,17 @@ function ZoneService:Start()
 		while station and station:GetAttribute("StationType") == nil do
 			station = station.Parent
 		end
-		if station and station:GetAttribute("StationType") == "ZonePortal" then
-			local target = station:GetAttribute("TargetZone")
+		local stationType = station and station:GetAttribute("StationType")
+		if stationType == "ZonePortal" then
+			local target = station and station:GetAttribute("TargetZone")
 			if type(target) == "string" then
 				ZoneService:TeleportToZone(player, target)
+			end
+		elseif stationType == "ZonePortalGate" then
+			-- gated: teleport only if already unlocked (never auto-spend)
+			local target = station and station:GetAttribute("TargetZone")
+			if type(target) == "string" then
+				ZoneService:TeleportToZone(player, target, false)
 			end
 		end
 	end)

@@ -57,6 +57,12 @@ local RemoteNames: { [string]: { [string]: RemoteDef } } = {
 		TradeState = { Name = "TradeState", Kind = "Event", Direction = "S2C" }, -- (state | nil)
 		TradeRequestReceived = { Name = "TradeRequestReceived", Kind = "Event", Direction = "S2C" }, -- (fromUserId, fromName)
 	},
+	Pickaxes = {
+		Buy = { Name = "Buy", Kind = "Event", Direction = "C2S" }, -- (pickaxeId)
+		Equip = { Name = "Equip", Kind = "Event", Direction = "C2S" }, -- (pickaxeId)
+		Upgrade = { Name = "Upgrade", Kind = "Event", Direction = "C2S" }, -- (pickaxeId)
+		Result = { Name = "Result", Kind = "Event", Direction = "S2C" }, -- (action, pickaxeId, ok, payloadOrReason)
+	},
 	Mail = {
 		ClaimMail = { Name = "ClaimMail", Kind = "Event", Direction = "C2S" }, -- (mailId)
 		MarkChangelogSeen = { Name = "MarkChangelogSeen", Kind = "Event", Direction = "C2S" }, -- (version)

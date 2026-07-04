@@ -28,6 +28,8 @@ function BoostService:GetContext(player: Player): BoostUtil.MultiplierContext?
 		AscensionUpgrades = profile.AscensionUpgrades,
 		Companions = profile.Companions,
 		EquippedCompanions = profile.EquippedCompanions,
+		Pickaxes = profile.Pickaxes or {},
+		EquippedPickaxe = profile.EquippedPickaxe,
 		Boosts = profile.Boosts,
 		Passes = Services.MonetizationService:GetOwnedPasses(player),
 		HasCoreClub = Services.MonetizationService:HasCoreClub(player),
