@@ -286,35 +286,27 @@ function Components.Button(props: {
 	button.ClipsDescendants = true
 	applyCorner(button, Theme.CornerRadiusSmall)
 	button.Parent = props.Parent
-	Theme.ApplyGradient(button, 0.2) -- darken toward bottom (lit-from-above)
+	-- candy gloss = a strong top->bottom gradient (lit-from-above) does the whole
+	-- bevel. NO separate bottom strip: a square-cornered child gets clipped to the
+	-- button's RECTANGLE (not its rounded corner), so its corners poked out below
+	-- the pill as a dark hanging line. The gradient can't poke.
+	Theme.ApplyGradient(button, 0.26)
 	outline(button, variant == "ghost" and 2 or 3)
 
-	-- top rim highlight (thin, sits in the top padding -- never over the label)
+	-- top rim highlight: inset 16px on each side + rounded, so it sits safely
+	-- inside the corners and never touches the button edge (no poke).
 	local rim = Instance.new("Frame")
 	rim.Name = "Rim"
 	rim.AnchorPoint = Vector2.new(0.5, 0)
 	rim.Position = UDim2.new(0.5, 0, 0, 4)
 	rim.Size = UDim2.new(1, -16, 0, 3)
 	rim.BackgroundColor3 = Color3.new(1, 1, 1)
-	rim.BackgroundTransparency = 0.45
+	rim.BackgroundTransparency = 0.4
 	rim.BorderSizePixel = 0
 	rim.ZIndex = button.ZIndex + 1
 	rim.Active = false
 	applyCorner(rim, UDim.new(1, 0))
 	rim.Parent = button
-
-	-- bottom bevel (darker strip, sits in the bottom padding)
-	local bevel = Instance.new("Frame")
-	bevel.Name = "Bevel"
-	bevel.AnchorPoint = Vector2.new(0.5, 1)
-	bevel.Position = UDim2.new(0.5, 0, 1, 0)
-	bevel.Size = UDim2.new(1, 0, 0, 5)
-	bevel.BackgroundColor3 = Theme.Darken(bg, 0.28)
-	bevel.BackgroundTransparency = 0.15
-	bevel.BorderSizePixel = 0
-	bevel.ZIndex = button.ZIndex + 1
-	bevel.Active = false
-	bevel.Parent = button
 
 	button.MouseEnter:Connect(function()
 		if Theme.AnimationsEnabled then
@@ -568,10 +560,10 @@ function Components.TabPills(props: {
 		for id, button in buttons do
 			local isActive = id == activeId
 			button.BackgroundColor3 = isActive and Theme.Colors.Accent or Theme.Colors.Panel
-			button.BackgroundTransparency = isActive and 0.85 or 0.07
+			button.BackgroundTransparency = 0
 			button.TextColor3 = isActive and Color3.new(1, 1, 1) or Theme.Colors.TextSoft
-			strokes[id].Color = isActive and Theme.Colors.Accent or Color3.new(1, 1, 1)
-			strokes[id].Transparency = isActive and 0.5 or 0.91
+			strokes[id].Color = isActive and Color3.new(1, 1, 1) or Theme.Colors.Accent
+			strokes[id].Transparency = isActive and 0.35 or 0.7
 		end
 	end
 
@@ -583,10 +575,14 @@ function Components.TabPills(props: {
 		button.Font = Theme.Font
 		button.Text = tab.Label
 		button.TextSize = 13
+		button.TextStrokeColor3 = Theme.Colors.Outline
+		button.TextStrokeTransparency = 0.5
 		button.AutoButtonColor = false
 		button.LayoutOrder = i
 		applyCorner(button, UDim.new(0, 12))
-		strokes[tab.Id] = hairline(button)
+		Theme.ApplyGradient(button, 0.16)
+		strokes[tab.Id] = hairline(button) -- accent rim (recolored in paint)
+		outline(button, 2) -- CANDY: dark sticker border
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 16)
 		pad.PaddingRight = UDim.new(0, 16)
@@ -629,6 +625,7 @@ function Components.TextInput(props: {
 	box.ClearTextOnFocus = false
 	applyCorner(box, Theme.CornerRadiusSmall)
 	hairline(box)
+	outline(box, 2) -- CANDY: dark sticker border
 	box.Parent = props.Parent
 	return box
 end
@@ -648,21 +645,25 @@ function Components.ToggleSwitch(props: {
 	track.Position = props.Position or UDim2.new()
 	track.Text = ""
 	track.AutoButtonColor = false
-	track.BackgroundColor3 = props.Value and Theme.Colors.Accent or Theme.Colors.Raised
+	track.BackgroundColor3 = props.Value and Theme.Colors.BuyGreen or Theme.Colors.Raised
 	applyCorner(track, Theme.CornerRadiusPill)
+	Theme.ApplyGradient(track, 0.16)
+	outline(track, 2) -- CANDY: dark sticker border
 	track.Parent = props.Parent
 
 	local knob = Instance.new("Frame")
 	knob.Size = UDim2.fromOffset(20, 20)
 	knob.Position = props.Value and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 2, 0.5, -10)
 	knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	knob.ZIndex = 2
 	applyCorner(knob, Theme.CornerRadiusPill)
+	outline(knob, 2)
 	knob.Parent = track
 
 	local value = props.Value
 	local function setVisual(v: boolean, animate: boolean)
 		local goalPos = v and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 2, 0.5, -10)
-		local goalColor = v and Theme.Colors.Accent or Theme.Colors.Raised
+		local goalColor = v and Theme.Colors.BuyGreen or Theme.Colors.Raised
 		if animate and Theme.AnimationsEnabled then
 			TweenService:Create(knob, Theme.TweenFast, { Position = goalPos }):Play()
 			TweenService:Create(track, Theme.TweenFast, { BackgroundColor3 = goalColor }):Play()
@@ -1003,6 +1004,7 @@ function Components.ProgressBar(props: {
 	back.BackgroundColor3 = Theme.Colors.Background
 	applyCorner(back, UDim.new(0, 8))
 	hairline(back, 0.94)
+	outline(back, 2) -- CANDY: dark sticker border on the track
 	back.ClipsDescendants = true
 	back.Parent = props.Parent
 
@@ -1012,6 +1014,20 @@ function Components.ProgressBar(props: {
 	applyCorner(fill, UDim.new(0, 8))
 	Theme.ApplyGradient(fill, 0.25)
 	fill.Parent = back
+
+	-- glossy top highlight on the fill (inset + rounded, so no corner poke)
+	local fillSheen = Instance.new("Frame")
+	fillSheen.Name = "Sheen"
+	fillSheen.AnchorPoint = Vector2.new(0.5, 0)
+	fillSheen.Position = UDim2.new(0.5, 0, 0, 1)
+	fillSheen.Size = UDim2.new(1, -4, 0.42, 0)
+	fillSheen.BackgroundColor3 = Color3.new(1, 1, 1)
+	fillSheen.BackgroundTransparency = 0.6
+	fillSheen.BorderSizePixel = 0
+	fillSheen.Active = false
+	fillSheen.ZIndex = 2
+	applyCorner(fillSheen, UDim.new(1, 0))
+	fillSheen.Parent = fill
 
 	local text = Components.Label({
 		Text = "",

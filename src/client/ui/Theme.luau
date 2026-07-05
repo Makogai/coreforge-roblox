@@ -14,21 +14,24 @@ Theme.Colors = {
 	-- surfaces -- CARTOON PASS: brighter, more saturated indigo instead of the
 	-- old near-black "enterprise" navy, so panels read colorful/friendly while
 	-- keeping enough depth for light text. (Backdrop stays dark = modal dim.)
+	-- CANDY-BLUE PASS: vibrant royal-blue surfaces (toward the UI-kit look)
+	-- instead of dark indigo, while staying dark enough that white/light text
+	-- still reads. (Backdrop/Background stay dark = modal dim + trough contrast.)
 	Navy = Color3.fromRGB(14, 18, 38),
-	Backdrop = Color3.fromRGB(6, 8, 20), -- panel overlay dim (kept dark)
-	Background = Color3.fromRGB(12, 16, 34), -- progress troughs / wells (dark for contrast)
-	Panel = Color3.fromRGB(34, 42, 78), -- cards
-	Panel2 = Color3.fromRGB(44, 54, 96), -- gradient tops
-	PanelDeep = Color3.fromRGB(26, 32, 62), -- gradient bottoms
-	Well = Color3.fromRGB(22, 28, 54), -- inset areas
-	Raised = Color3.fromRGB(54, 64, 108), -- neutral buttons/tracks
+	Backdrop = Color3.fromRGB(6, 8, 22), -- panel overlay dim (kept dark)
+	Background = Color3.fromRGB(16, 26, 54), -- progress troughs / wells (dark for contrast)
+	Panel = Color3.fromRGB(38, 70, 140), -- cards / modal bodies (vibrant blue)
+	Panel2 = Color3.fromRGB(52, 92, 172), -- gradient tops / brighter blue
+	PanelDeep = Color3.fromRGB(28, 52, 110), -- gradient bottoms
+	Well = Color3.fromRGB(24, 42, 90), -- inset areas
+	Raised = Color3.fromRGB(66, 106, 178), -- neutral buttons/tracks
 
-	-- text
-	TextPrimary = Color3.fromRGB(234, 240, 251), -- #eaf0fb
-	TextBright = Color3.fromRGB(243, 246, 253), -- #f3f6fd headings
-	TextSoft = Color3.fromRGB(159, 176, 212), -- #9fb0d4
-	TextMuted = Color3.fromRGB(107, 123, 160), -- #6b7ba0
-	TextFaint = Color3.fromRGB(74, 88, 120), -- #4a5878
+	-- text (muted tiers brightened so they read on the vibrant blue surfaces)
+	TextPrimary = Color3.fromRGB(236, 242, 252),
+	TextBright = Color3.fromRGB(245, 248, 254), -- headings
+	TextSoft = Color3.fromRGB(203, 217, 242), -- brighter periwinkle
+	TextMuted = Color3.fromRGB(170, 190, 224), -- reads on royal blue
+	TextFaint = Color3.fromRGB(132, 154, 196),
 	TextOnAccent = Color3.fromRGB(4, 32, 43), -- #04202b dark text on cyan
 	TextOnGold = Color3.fromRGB(58, 36, 0), -- #3a2400 dark text on gold
 

@@ -1,265 +1,154 @@
-# ASSET_PROMPTS.md — CoreForge UI Asset Generation Bible
+# ASSET_PROMPTS.md — CoreForge UI Asset Manifest
 
-Generate with ChatGPT (DALL·E), Midjourney, etc. Upload PNGs via Studio **Asset
-Manager**, paste `rbxassetid://...` IDs into [`UIAssets.luau`](src/client/ui/UIAssets.luau).
+Everything you need to make + link the UI art. The code already **falls back**
+to code-drawn shapes for every slot, so you can paste IDs **a few at a time**
+and test as you go — nothing breaks while slots are empty.
 
-## Global style suffix (icons)
+## How linking works (the loop)
 
-Append this to every **icon** prompt:
+1. **Make** the art as a **transparent PNG** (see sizes + style below).
+2. **Upload** it in Roblox Studio → **Asset Manager** → Images → *Add Images*.
+   (Free; goes through moderation, usually minutes.)
+3. **Copy** the asset id it gives you → it looks like `rbxassetid://123456789`.
+4. **Paste** it into the matching slot in
+   [`src/client/ui/UIAssets.luau`](src/client/ui/UIAssets.luau) — that's the
+   **only** file you touch. Or just hand me the list of `id → slot` and I'll paste.
+5. Playtest. That element instantly swaps from code-drawn to your art.
 
-> flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, no realistic lighting, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
+> You never edit controllers. One registry, `UIAssets.luau`, feeds the whole game.
 
-**If the result is still too glossy or busy**, add:
+## Golden rules
 
-> make it flatter, simpler, bolder outline, fewer details, brighter colors, more contrast
+- **Transparent background** (PNG). Generate on white, then cut the background
+  (remove.bg / Photoshop) before uploading.
+- **Icons** = a single subject, filling ~70% of the frame, big and readable at
+  ~32 px. Detail is wasted — bold shapes win.
+- **Frames** (panels, buttons, bars) = **9-slice**. Keep all the "art" (border,
+  bevel, gloss) in the **outer margin**, and leave the **center flat/empty** so
+  it can stretch to any size. Rule of thumb: corner art stays within the outer
+  ~25% on each side. Tell me the corner inset per frame (or just use the sizes
+  below) and **I set the 9-slice rect in code** — you don't deal with that.
+- **One style across everything** — generate in one session, say *"same style as
+  previous"* each time.
 
-**Negative / avoid:** 3D render, photorealistic, soft gradients, thin outline, muted colors, tiny details, isometric view, drop shadows on background
+## Style guide (match your kit)
 
-## Workflow notes
+> bright glossy cartoon Roblox UI, candy sky-blue theme, chunky rounded shapes,
+> thick dark-navy outline, strong top-to-bottom gloss (bright top, deeper
+> bottom), soft top highlight sheen, white inner content areas on panels,
+> hyper-saturated, high contrast, flat clean vector-cartoon shading, no
+> photorealism, no thin lines, front view, transparent background
 
-- Icons display at **~34px** in the left nav — prioritize **big simple shapes** over detail.
-- Generate all icons in the **same chat/session** and say *"same flat style as previous"* each time.
-- Generate on **white background**, remove background later (remove.bg / Photoshop), export **transparent PNG**.
-- Optional post-pass: bump saturation/contrast slightly so icons pop on dark navy HUD buttons.
-- Import PNGs in Roblox Studio Asset Manager.
-- Paste uploaded asset IDs into `UIAssets.luau` (not scattered in controllers).
-- If an asset ID is empty (`rbxassetid://0`), UI falls back to Frame/UIStroke/UICorner/ImageLabel styling — nothing breaks.
-
----
-
-## Side HUD Button Assets
-
-Paste frame IDs into `UIAssets.SideButton.*`.
-
-### `SideButtonIconPlate`
-**UIAssets key:** `SideButton.IconPlate`
-
-**Prompt:**
-> futuristic angled parallelogram icon plate for a Roblox simulator HUD button, dark navy glossy surface, cyan neon glowing border, subtle blue gradient brighter near the top, faint hex pattern, soft outer glow, bottom edge perfectly horizontal, left and right sides slightly slanted, empty center for an icon, no text, no watermark, transparent-ready, 1024x1024
-
-### `SideButtonIconPlateHover`
-**UIAssets key:** `SideButton.IconPlateHover`
-
-**Prompt:**
-> hover state futuristic angled parallelogram icon plate for a Roblox simulator HUD button, dark navy glossy surface, brighter cyan neon glowing border, stronger blue top glow, faint hex pattern, soft outer glow, empty center for an icon, no text, no watermark, transparent-ready, 1024x1024
-
-### `SideButtonIconPlateSelected`
-**UIAssets key:** `SideButton.IconPlateSelected`
-
-**Prompt:**
-> selected active state futuristic angled parallelogram icon plate for a Roblox simulator HUD button, dark navy glossy surface, intense cyan neon border, bright electric blue inner glow, subtle energy particles, faint hex pattern, empty center for an icon, no text, no watermark, transparent-ready, 1024x1024
-
-### `SideButtonTextPlate`
-**UIAssets key:** `SideButton.TextPlate`
-
-**Prompt:**
-> long futuristic rectangular text plate for a Roblox simulator side HUD button, dark navy glossy panel, thin cyan neon outline, subtle blue gradient, angled cut corners, empty center for text, left edge designed to attach behind a larger icon plate, bottom edge perfectly horizontal, no text, no watermark, transparent-ready, 1024x512
-
-### `SideButtonTextPlateHover`
-**UIAssets key:** `SideButton.TextPlateHover`
-
-**Prompt:**
-> hover state long futuristic rectangular text plate for a Roblox simulator side HUD button, dark navy glossy panel, brighter cyan neon outline, subtle electric blue glow, angled cut corners, empty center for text, left edge designed to attach behind a larger icon plate, bottom edge perfectly horizontal, no text, no watermark, transparent-ready, 1024x512
-
-### `SideButtonTextPlateSelected`
-**UIAssets key:** `SideButton.TextPlateSelected`
-
-**Prompt:**
-> selected active state long futuristic rectangular text plate for a Roblox simulator side HUD button, dark navy glossy panel, intense cyan neon outline, soft blue inner glow, angled cut corners, empty center for text, left edge designed to attach behind a larger icon plate, bottom edge perfectly horizontal, no text, no watermark, transparent-ready, 1024x512
-
-### `NotificationBadge`
-**UIAssets key:** `SideButton.Badge`
-
-**Prompt:**
-> small glossy red circular notification badge for a Roblox game UI, bright red gradient, thick dark navy outline, subtle shine highlight, soft shadow, empty center for white number text, no text, no watermark, isolated on plain white background, 1024x1024
-
-### `NotificationBadgeImportant`
-**UIAssets key:** `SideButton.BadgeImportant`
-
-**Prompt:**
-> small glossy orange-red circular alert badge for a Roblox game UI, vibrant warning gradient, thick dark navy outline, subtle shine highlight, soft glow, empty center for exclamation mark text, no text, no watermark, isolated on plain white background, 1024x1024
-
-### `SideButtonGlow` (optional overlay)
-**UIAssets key:** `SideButton.Glow`
-
-**Prompt:**
-> soft cyan neon glow aura overlay for a Roblox simulator HUD button, transparent center, radial electric blue light, no text, no watermark, transparent-ready, 1024x1024
+Per-color buttons use these hues: **green** = buy/confirm, **gold** = claim,
+**blue** = open/neutral, **purple** = special/premium, **red** = cancel/close.
 
 ---
 
-## Side menu icons (left rail)
+# TIER 1 — Icons (wired ✓ — paste & go)
 
-Paste into `UIAssets.Icons.*` (aliases: `Pets` = Companions, `Islands` = Zones).
+Paste into `UIAssets.Icons.*`. These give the biggest instant boost (painted
+icons on the nav, HUD, currencies). Suggested **1024×1024**, transparent.
 
-### `IconUpgrades`
-**UIAssets key:** `Icons.Upgrades`
+| Icon | UIAssets key | Subject |
+|---|---|---|
+| Coins | `Icons.Coins` | gold coin, embossed anvil, sparkle *(already set)* |
+| Gems | `Icons.Gems` | cut sapphire-blue gem *(already set)* |
+| Core Shards | `Icons.CoreShards` | jagged glowing purple crystal shard *(already set)* |
+| Energy | `Icons.Energy` | emerald crystal lightning bolt |
+| Plus | `Icons.Plus` | cyan circle with bold white `+` |
+| Island / Zone | `Icons.Zone` | tiny floating island + portal ring |
+| Upgrades | `Icons.Upgrades` | anvil + cyan hammer + sparks *(already set)* |
+| Shop | `Icons.Shop` | shopping cart + gold coins |
+| Pets / Companions | `Icons.Pets` (`Icons.Companions`) | blue paw print + sparkle |
+| Quests | `Icons.Quests` | parchment scroll + cyan check |
+| Daily | `Icons.Daily` | gift box + calendar page |
+| Islands / Zones | `Icons.Islands` (`Icons.Zones`) | island + portal (same as Zone ok) |
+| Gifts | `Icons.Gifts` | red gift box + ribbon |
+| Ranks | `Icons.Ranks` | gold trophy + laurel |
+| Leaderboards | `Icons.Leaderboards` | podium 1-2-3 + star |
+| Mail | `Icons.Mail` | blue envelope + seal |
+| News | `Icons.News` | rolled newspaper + megaphone |
+| Settings | `Icons.Settings` | chunky gear, cyan center |
+| Sell / Forge | `Icons.Sell` | coins pouring into a glowing forge |
+| Auto-Mine | `Icons.AutoMine` | robot arm + crystal pickaxe |
+| Close | `Icons.Close` | bold white X on nothing (used on red button) |
+| VIP Badge | `Icons.VIPBadge` | gold crown |
+| Rank Badge / Star | `Icons.RankBadge` | gold star (profile level badge) |
+| Avatar Frame | `Icons.AvatarFrame` | round glossy blue avatar ring |
+| Energy 2× | `Icons.Energy2x` | lightning + "2×" glow |
+| Coins 2× | `Icons.Coins2x` | coin + "2×" glow |
+| Lucky Hatch | `Icons.LuckyHatch` | clover / horseshoe |
+| Settings: Audio | `Icons.Audio` | speaker |
+| Settings: Display | `Icons.Display` | monitor / sun |
+| Settings: Gameplay | `Icons.Gameplay` | joystick / gear |
+| Settings: Privacy | `Icons.Privacy` | shield / lock |
+| Trophy Gold/Silver/Bronze | `Icons.TrophyGold` / `Silver` / `Bronze` | trophies (ranks) |
 
-**Prompt:**
-> simple blacksmith anvil with bold cyan hammer and a few bright sparks, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconShop`
-**UIAssets key:** `Icons.Shop`
-
-**Prompt:**
-> simple shopping cart with two big gold coins, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconPets`
-**UIAssets key:** `Icons.Pets` / `Icons.Companions`
-
-**Prompt:**
-> cute blue paw print with tiny magical sparkles, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconQuests`
-**UIAssets key:** `Icons.Quests`
-
-**Prompt:**
-> unrolled parchment quest scroll with glowing cyan checkmark and gold coin seal, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconDaily`
-**UIAssets key:** `Icons.Daily`
-
-**Prompt:**
-> wrapped gift box with calendar page and golden bow, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconIslands`
-**UIAssets key:** `Icons.Islands` / `Icons.Zones`
-
-**Prompt:**
-> tiny floating island with one tree and a bright cyan portal ring, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconTrade`
-**UIAssets key:** `Icons.Trade`
-
-**Prompt:**
-> two curved golden arrows forming an exchange circle around a small gem and coin, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconGifts`
-**UIAssets key:** `Icons.Gifts`
-
-**Prompt:**
-> red gift box with gold ribbon and small hearts bursting out, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconRanks`
-**UIAssets key:** `Icons.Ranks`
-
-**Prompt:**
-> golden trophy cup with laurel wreath and blue gem accent, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
+*Trade + Gifts icons: `Icons.Trade` exists but trading is dormant — skip Trade.*
 
 ---
 
-## Utility top icons
+# TIER 2 — HUD frame sprites (wired ✓ — 9-slice)
 
-### `IconLeaderboard`
-**UIAssets key:** `Icons.Leaderboards`
+Paste into `UIAssets.Frames.*`. Stretchable painted chrome for the main HUD.
+Keep the **center flat**, art in the border.
 
-**Prompt:**
-> golden leaderboard podium with trophy and ranking stars, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconMail`
-**UIAssets key:** `Icons.Mail`
-
-**Prompt:**
-> blue envelope with glowing message seal and small notification sparkle, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconNews`
-**UIAssets key:** `Icons.News`
-
-**Prompt:**
-> rolled newspaper with tiny megaphone and blue update sparkle, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `IconSettings`
-**UIAssets key:** `Icons.Settings`
-
-**Prompt:**
-> chunky silver gear with glowing cyan center, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
+| Frame | UIAssets key | Suggested px | Notes |
+|---|---|---|---|
+| Stat pill (default) | `Frames.StatCapsule` | 256×64 | rounded pill, dark navy, light rim |
+| Stat pill gold/purple/cyan | `Frames.StatCapsuleGold` / `Purple` / `Cyan` | 256×64 | tinted variants for Coins/Gems/Shards |
+| Utility button | `Frames.UtilityButton` | 128×128 | rounded square, top-right icons |
+| Utility button hover | `Frames.UtilityButtonHover` | 128×128 | brighter version |
+| Profile card | `Frames.ProfileCard` | 320×120 | rounded panel, bottom-left |
+| Bottom bar | `Frames.BottomBar` | 640×96 | wide rounded bar |
+| Quest tracker | `Frames.QuestTracker` | 280×200 | right-side panel |
+| List row | `Frames.ListRow` | 512×80 | inner row (quests, lists) |
 
 ---
 
-## Gameplay icons
+# TIER 3 — Panels, buttons, cards (art to make; I wire the hook)
 
-### `IconSell`
-**UIAssets key:** `Icons.Sell`
+These are **code-drawn today** (they already look glossy via code). To swap in
+your painted kit art, make the PNGs below and give me the IDs — I'll add the
+sprite hook so they link. Grouped by what they skin.
 
-**Prompt:**
-> gold coins pouring into a glowing magical forge furnace, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
+| Element | Suggested px | Skins | Status |
+|---|---|---|---|
+| Window/modal body | 512×512 | every panel background | needs hook |
+| Modal header bar | 512×96 | panel title strip | needs hook |
+| Button — green (BUY) | 256×96 | confirm buttons | needs hook |
+| Button — gold (CLAIM) | 256×96 | claim buttons | needs hook |
+| Button — blue (OPEN) | 256×96 | neutral buttons | needs hook |
+| Button — purple (SPECIAL) | 256×96 | premium buttons | needs hook |
+| Button — red (CANCEL) | 256×96 | close/cancel | needs hook |
+| Button pressed/disabled | 256×96 | darker state per color | needs hook |
+| Tab (normal/active/locked) | 256×72 | tab pills | needs hook |
+| Toggle track on/off + knob | 128×64 / 64×64 | settings toggles | needs hook |
+| Progress track + fill | 256×48 | all bars | needs hook |
+| Card frame | 320×360 | shop/upgrade/pet/quest cards | needs hook |
+| **Hexagon icon chip** | 128×128 | upgrade/card icon holder | needs hook — *code can't draw a hexagon* |
+| **Soft glow / bloom** | 256×256 | halo behind panels/gems | needs hook — *code can't blur* |
+| Item/egg slot | 128×128 | inventory slots | needs hook |
+| Slot — empty (dashed) | 128×128 | empty slots | needs hook — *code can't dash* |
+| Nav button (normal/hover/selected) | 256×96 | left menu pills | needs hook (rewritten to code pill) |
 
-### `IconAutoMine`
-**UIAssets key:** `Icons.AutoMine`
-
-**Prompt:**
-> cute robot arm holding a tiny crystal pickaxe with cyan energy spark, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
----
-
-## Currency icons
-
-### `CurrencyEnergy`
-**UIAssets key:** `Icons.Energy`
-
-**Prompt:**
-> glowing emerald-green lightning bolt made of crystal energy, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `CurrencyCoins`
-**UIAssets key:** `Icons.Coins`
-
-**Prompt:**
-> shiny gold coin with embossed anvil symbol and small sparkles, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `CurrencyGems`
-**UIAssets key:** `Icons.Gems`
-
-**Prompt:**
-> brilliant-cut sapphire blue gem with sparkling facets, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `CurrencyShards`
-**UIAssets key:** `Icons.CoreShards`
-
-**Prompt:**
-> jagged glowing purple crystal shard fragment with inner cosmic light, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
-
-### `CurrencyPlus`
-**UIAssets key:** `Icons.Plus`
-
-**Prompt:**
-> small glossy cyan circle button with bold white plus sign, flat 2D cartoon game icon, Roblox simulator mobile UI style, bold chunky shapes, maximum visibility at small size, hyper-saturated bright colors, very high contrast, extra-thick dark-navy outline stroke, simple flat color fills with minimal shading, no 3D, no perspective, straight-on front view, single clear subject filling 70% of the frame, crisp hard edges, centered composition, clean readable silhouette, isolated on plain white background, no text, no watermark, 1024x1024
+The **bold** ones are the elements code genuinely can't fake (hexagon, glow,
+dashed) — those are the highest-value PNGs to prioritize.
 
 ---
 
-## Other HUD / modal frame sprites
+## Recommended batch order
 
-Paste into `UIAssets.Frames.*` — 9-slice PNGs with empty stretchable center.
+1. **Tier 1 icons** — currencies → nav → utility → gameplay (biggest visible win).
+2. **Tier 2 HUD frames** — stat pills, utility button, profile, bottom bar.
+3. **Tier 3 hexagon chip + glow** — the code-impossible pieces.
+4. **Tier 3 buttons** (5 colors + states) and **panel/header**.
+5. Cards, tabs, toggle, slots, progress.
 
-| Asset | Size | UIAssets key |
-|-------|------|--------------|
-| Stat pill | 256×64 | `Frames.StatCapsule` (+ Gold/Purple/Cyan variants) |
-| Utility button | 128×128 | `Frames.UtilityButton`, `UtilityButtonHover` |
-| Profile card | 320×120 | `Frames.ProfileCard` |
-| Bottom bar | 640×96 | `Frames.BottomBar` |
-| Quest tracker | 280×200 | `Frames.QuestTracker` |
-| Modal body | 512×512 | `Frames.ModalBackground` |
-| Modal header | 512×96 | `Frames.ModalHeader` |
-| List row | 512×80 | `Frames.ListRow` |
-| Gold action btn | 256×96 | `Frames.ActionButtonGold`, `ActionButtonGoldHover` |
+## Dead slots — don't make these
 
-**Frame template:**
-> Glossy UI frame for Roblox simulator, dark navy, cyan neon edge, soft top highlight, empty flat center for 9-slice stretch, no text, transparent PNG, {WIDTH}x{HEIGHT}
-
----
-
-## Generation batch order (recommended)
-
-1. Side button plates (icon + text, normal/hover/selected)
-2. Notification badges
-3. Currency icons
-4. Side menu icons (Upgrades → Gifts)
-5. Utility icons (Leaderboard, Mail, News, Settings)
-6. Gameplay icons (Sell, AutoMine)
-7. HUD frame sprites (stat pills, utility, profile, bottom bar)
-8. Modal frames + upgrade icons
-
----
-
-## Logo (future)
-
-**Prompt:**
-> glowing cyan energy crystal above a tiny flat island — NO text, flat 2D cartoon style, bold chunky shapes, hyper-saturated colors, extra-thick dark-navy outline, minimal shading, front view, white background, 1024x1024
+The nav was rebuilt as a single code pill, so the old split-plate slots are
+unused: `SideButton.IconPlate/TextPlate` (+ hover/selected), and
+`Frames.SideMenuNormal/Hover/Selected` are only needed if you want to skin the
+nav pill (Tier 3 "Nav button" above) — one rounded button per state, not the
+old two-piece plates.
