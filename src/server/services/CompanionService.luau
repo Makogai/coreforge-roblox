@@ -74,9 +74,19 @@ local function addCompanion(player: Player, companionId: string): any?
 		end
 		profile.Companions[record.Uid] = record
 		profile.Stats.HatchCount = (profile.Stats.HatchCount or 0) + 1
+		profile.DiscoveredPets = profile.DiscoveredPets or {}
+		profile.DiscoveredPets[companionId] = true -- for odds-screen silhouettes
 		added = true
-	end, { "Companions", "Stats" })
+	end, { "Companions", "Stats", "DiscoveredPets" })
 	return added and record or nil
+end
+
+-- Admin/debug grant: add a companion by id (caller must be validated).
+function CompanionService:GivePet(player: Player, companionId: string): boolean
+	if not CompanionConfig.Companions[companionId] then
+		return false
+	end
+	return addCompanion(player, companionId) ~= nil
 end
 
 local function announceIfRare(player: Player, companionId: string)

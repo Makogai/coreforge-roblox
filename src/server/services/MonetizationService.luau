@@ -90,6 +90,19 @@ local function buyPassWithFC(player: Player, passKey: any)
 	Services.NotifyService:Notify(player, "reward", `Unlocked {def.DisplayName} with FC!`)
 end
 
+-- Admin/debug grant: give a pass flag directly (caller must be validated).
+function MonetizationService:GrantPassFlag(player: Player, passKey: string): boolean
+	if not MonetizationConfig.GamePasses[passKey] then
+		return false
+	end
+	Services.PlayerDataService:Update(player, function(p)
+		p.FCPasses = p.FCPasses or {}
+		p.FCPasses[passKey] = true
+	end, { "FCPasses" })
+	refreshPasses(player)
+	return true
+end
+
 function MonetizationService:GetOwnedPasses(player: Player): { [string]: boolean }
 	return passCache[player.UserId] or {}
 end
