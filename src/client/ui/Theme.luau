@@ -11,15 +11,17 @@
 local Theme = {}
 
 Theme.Colors = {
-	-- surfaces (design PALETTE)
-	Navy = Color3.fromRGB(7, 11, 22), -- #070b16 deepest bg
-	Backdrop = Color3.fromRGB(4, 6, 13), -- panel overlay dim
-	Background = Color3.fromRGB(6, 10, 19), -- #060a13 progress troughs / wells
-	Panel = Color3.fromRGB(16, 26, 46), -- #101a2e cards
-	Panel2 = Color3.fromRGB(20, 31, 56), -- #141f38 gradient tops
-	PanelDeep = Color3.fromRGB(11, 18, 32), -- #0b1220 gradient bottoms
-	Well = Color3.fromRGB(12, 21, 36), -- #0c1524 inset areas
-	Raised = Color3.fromRGB(26, 39, 64), -- #1a2740 neutral buttons/tracks
+	-- surfaces -- CARTOON PASS: brighter, more saturated indigo instead of the
+	-- old near-black "enterprise" navy, so panels read colorful/friendly while
+	-- keeping enough depth for light text. (Backdrop stays dark = modal dim.)
+	Navy = Color3.fromRGB(14, 18, 38),
+	Backdrop = Color3.fromRGB(6, 8, 20), -- panel overlay dim (kept dark)
+	Background = Color3.fromRGB(12, 16, 34), -- progress troughs / wells (dark for contrast)
+	Panel = Color3.fromRGB(34, 42, 78), -- cards
+	Panel2 = Color3.fromRGB(44, 54, 96), -- gradient tops
+	PanelDeep = Color3.fromRGB(26, 32, 62), -- gradient bottoms
+	Well = Color3.fromRGB(22, 28, 54), -- inset areas
+	Raised = Color3.fromRGB(54, 64, 108), -- neutral buttons/tracks
 
 	-- text
 	TextPrimary = Color3.fromRGB(234, 240, 251), -- #eaf0fb
@@ -100,10 +102,10 @@ Theme.FontBody = Enum.Font.GothamMedium
 Theme.FontBold = Enum.Font.GothamBold
 Theme.TextSizes = { Title = 21, Body = 14, Small = 12, Tiny = 10, Huge = 30 }
 
--- design radii: cards 16-18, panel window 26, pills fully round, chips ~32%
-Theme.CornerRadius = UDim.new(0, 16)
-Theme.CornerRadiusPanel = UDim.new(0, 24)
-Theme.CornerRadiusSmall = UDim.new(0, 11)
+-- CARTOON PASS: rounder everything (chunkier, friendlier, less "corporate")
+Theme.CornerRadius = UDim.new(0, 20)
+Theme.CornerRadiusPanel = UDim.new(0, 30)
+Theme.CornerRadiusSmall = UDim.new(0, 14)
 Theme.CornerRadiusPill = UDim.new(1, 0)
 
 -- Modal window chrome (shared by all panels)
