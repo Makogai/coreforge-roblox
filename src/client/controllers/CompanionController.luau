@@ -577,7 +577,7 @@ local function showHatchConfirm(eggId: string)
 		Subtitle = "Hatch odds",
 		Emoji = "🥚",
 		Accent = Theme.Colors.Purple,
-		Size = UDim2.fromScale(0.52, 0.74),
+		Size = UDim2.fromScale(0.62, 0.82),
 		Parent = gui,
 		OnClose = function()
 			if hatchOverlay then
@@ -598,7 +598,8 @@ local function showHatchConfirm(eggId: string)
 	gridHolder.Size = UDim2.new(1, 0, 1, -58)
 	gridHolder.BackgroundTransparency = 1
 	gridHolder.Parent = content
-	local grid = Components.GridList(gridHolder, 4, 118)
+	local grid = Components.GridList(gridHolder, 3, 152)
+	local discovered = Controllers.DataController:Get("DiscoveredPets") or {}
 
 	for i, entry in eggDef.Pool do
 		local def = CompanionConfig.Companions[entry.CompanionId]
@@ -608,50 +609,90 @@ local function showHatchConfirm(eggId: string)
 		local rarity = CompanionConfig.Rarities[def.Rarity]
 		local isSecret = def.Rarity == "Secret"
 		local rc = (Theme.RarityColors :: any)[def.Rarity] or rarity.Color
+		-- REVEALED once you've hatched it before; secrets stay hidden forever
+		local isKnown = discovered[entry.CompanionId] == true and not isSecret
 
+		-- CANDY: rarity-colored card, thick outline + rarity rim
 		local card = Instance.new("Frame")
 		card.LayoutOrder = i
-		card.BackgroundColor3 = Theme.Colors.Panel
-		card.BackgroundTransparency = 0.04
-		Components.ApplyCorner(card, UDim.new(0, 14))
-		Components.ColorStroke(card, isSecret and Theme.Colors.TextFaint or rc, 0.5)
+		card.BackgroundColor3 = rc:Lerp(Theme.Colors.PanelDeep, 0.42)
+		card.BackgroundTransparency = 0
+		Components.ApplyCorner(card, UDim.new(0, 16))
+		Components.ColorStroke(card, rc, 0.12, 2)
+		Components.Outline(card, 3)
+		Theme.ApplyGradient(card, 0.16)
 		card.Parent = grid
 
-		-- silhouette blob (dark for secret, dim rarity color otherwise)
-		local blob = Instance.new("Frame")
-		blob.AnchorPoint = Vector2.new(0.5, 0)
-		blob.Position = UDim2.new(0.5, 0, 0, 12)
-		blob.Size = UDim2.fromOffset(58, 58)
-		blob.BackgroundColor3 = isSecret and Color3.fromRGB(20, 22, 32) or rc
-		blob.BackgroundTransparency = isSecret and 0 or 0.35
-		Components.ApplyCorner(blob, UDim.new(1, 0))
-		blob.Parent = card
-		Components.Label({
-			Text = isSecret and "?" or "🐾",
-			Size = UDim2.fromScale(1, 1),
-			TextSize = 24,
-			Color = isSecret and Theme.Colors.TextFaint or Theme.Colors.PanelDeep,
-			XAlign = Enum.TextXAlignment.Center,
-			Parent = blob,
-		}).TextYAlignment = Enum.TextYAlignment.Center
+		-- rarity ribbon at the top
+		local ribbon = Instance.new("TextLabel")
+		ribbon.AnchorPoint = Vector2.new(0.5, 0)
+		ribbon.Position = UDim2.new(0.5, 0, 0, 6)
+		ribbon.Size = UDim2.fromOffset(0, 18)
+		ribbon.AutomaticSize = Enum.AutomaticSize.X
+		ribbon.BackgroundColor3 = rc
+		ribbon.Font = Theme.FontBold
+		ribbon.Text = "  " .. def.Rarity:upper() .. "  "
+		ribbon.TextSize = 10
+		ribbon.TextColor3 = Color3.new(1, 1, 1)
+		ribbon.TextStrokeColor3 = Theme.Colors.Outline
+		ribbon.TextStrokeTransparency = 0.4
+		ribbon.ZIndex = 3
+		Components.ApplyCorner(ribbon, UDim.new(1, 0))
+		Components.Outline(ribbon, 2)
+		ribbon.Parent = card
 
-		Components.Label({
+		-- art: real pet if known, else a "?" silhouette
+		local art = Instance.new("Frame")
+		art.AnchorPoint = Vector2.new(0.5, 0)
+		art.Position = UDim2.new(0.5, 0, 0, 28)
+		art.Size = UDim2.new(1, -18, 0, 74)
+		art.BackgroundColor3 = isSecret and Color3.fromRGB(16, 18, 28) or Theme.Darken(rc, 0.2)
+		art.BackgroundTransparency = 0.1
+		Components.ApplyCorner(art, UDim.new(0, 12))
+		art.ClipsDescendants = true
+		art.Parent = card
+
+		if isKnown then
+			if not buildPetViewport(art, entry.CompanionId) then
+				local paw = Components.Label({
+					Text = "🐾", Size = UDim2.fromScale(1, 1), TextSize = 32,
+					XAlign = Enum.TextXAlignment.Center, Parent = art,
+				})
+				paw.TextYAlignment = Enum.TextYAlignment.Center
+			end
+		else
+			local q = Components.Label({
+				Text = "?",
+				Size = UDim2.fromScale(1, 1),
+				TextSize = 44,
+				Color = isSecret and Theme.Colors.TextFaint or Theme.Darken(rc, 0.45),
+				XAlign = Enum.TextXAlignment.Center,
+				Parent = art,
+			})
+			q.TextYAlignment = Enum.TextYAlignment.Center
+		end
+
+		local name = Components.Label({
 			Text = isSecret and "???" or def.DisplayName,
-			Size = UDim2.new(1, -8, 0, 16),
-			Position = UDim2.fromOffset(4, 74),
-			TextSize = 11,
-			Color = isSecret and Theme.Colors.TextFaint or Theme.Colors.TextBright,
+			Size = UDim2.new(1, -8, 0, 18),
+			Position = UDim2.fromOffset(4, 106),
+			TextSize = 13,
+			Color = Color3.new(1, 1, 1),
 			XAlign = Enum.TextXAlignment.Center,
 			Parent = card,
-		}).TextTruncate = Enum.TextTruncate.AtEnd
+		})
+		name.TextTruncate = Enum.TextTruncate.AtEnd
+		name.TextStrokeColor3 = Theme.Colors.Outline
+		name.TextStrokeTransparency = 0.5
 
+		-- secret pets never show a %
 		Components.Label({
 			Text = isSecret and "SECRET" or string.format("%.2f%%", entry.Weight / total * 100),
-			Size = UDim2.new(1, -8, 0, 14),
-			Position = UDim2.fromOffset(4, 92),
-			TextSize = 10,
+			Size = UDim2.new(1, -8, 0, 16),
+			Position = UDim2.fromOffset(4, 126),
+			TextSize = 11,
 			Bold = false,
-			Color = rc,
+			Color = isSecret and Theme.Colors.TextFaint or Color3.new(1, 1, 1),
 			XAlign = Enum.TextXAlignment.Center,
 			Parent = card,
 		})
@@ -682,62 +723,87 @@ local function buildRevealCard(parent: Instance, result: any): Frame
 	local rarity = def and CompanionConfig.Rarities[def.Rarity]
 	local rc = def and ((Theme.RarityColors :: any)[def.Rarity] or (rarity and rarity.Color)) or Theme.Colors.TextSoft
 
+	-- big rarity-colored reveal card
 	local card = Instance.new("Frame")
-	card.Size = UDim2.fromOffset(180, 224)
-	card.BackgroundColor3 = Theme.Colors.Panel
+	card.Size = UDim2.fromOffset(250, 320)
+	card.BackgroundColor3 = rc:Lerp(Theme.Colors.PanelDeep, 0.4)
 	card.ZIndex = 52
-	Components.ApplyCorner(card, UDim.new(0, 16))
-	Components.ColorStroke(card, rc, 0.2, 2.5)
+	Components.ApplyCorner(card, UDim.new(0, 20))
+	Components.ColorStroke(card, rc, 0.1, 2.5)
+	Components.Outline(card, 4)
+	Theme.ApplyGradient(card, 0.18)
 	card.Parent = parent
 
-	local blob = Instance.new("Frame")
-	blob.AnchorPoint = Vector2.new(0.5, 0)
-	blob.Position = UDim2.new(0.5, 0, 0, 22)
-	blob.Size = UDim2.fromOffset(96, 96)
-	blob.BackgroundColor3 = rc
-	blob.ZIndex = 53
-	Components.ApplyCorner(blob, UDim.new(1, 0))
-	blob.Parent = card
-	Components.Label({
-		Text = result.Shiny and "✨" or "🐾",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 40,
-		XAlign = Enum.TextXAlignment.Center,
-		Parent = blob,
-	}).TextYAlignment = Enum.TextYAlignment.Center
+	-- rarity ribbon
+	local ribbon = Instance.new("TextLabel")
+	ribbon.AnchorPoint = Vector2.new(0.5, 0)
+	ribbon.Position = UDim2.new(0.5, 0, 0, 12)
+	ribbon.Size = UDim2.fromOffset(0, 26)
+	ribbon.AutomaticSize = Enum.AutomaticSize.X
+	ribbon.BackgroundColor3 = rc
+	ribbon.Font = Theme.FontBold
+	ribbon.Text = "  " .. (def and def.Rarity:upper() or "") .. "  "
+	ribbon.TextSize = 14
+	ribbon.TextColor3 = Color3.new(1, 1, 1)
+	ribbon.TextStrokeColor3 = Theme.Colors.Outline
+	ribbon.TextStrokeTransparency = 0.4
+	ribbon.ZIndex = 54
+	Components.ApplyCorner(ribbon, UDim.new(1, 0))
+	Components.Outline(ribbon, 2)
+	ribbon.Parent = card
+
+	-- the actual pet (viewport), emoji fallback
+	local art = Instance.new("Frame")
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.new(0.5, 0, 0, 46)
+	art.Size = UDim2.fromOffset(150, 150)
+	art.BackgroundColor3 = Theme.Darken(rc, 0.2)
+	art.BackgroundTransparency = 0.1
+	art.ClipsDescendants = true
+	art.ZIndex = 53
+	Components.ApplyCorner(art, UDim.new(0, 16))
+	art.Parent = card
+	if not buildPetViewport(art, result.CompanionId) then
+		local emoji = Components.Label({
+			Text = result.Shiny and "✨" or "🐾",
+			Size = UDim2.fromScale(1, 1), TextSize = 60,
+			XAlign = Enum.TextXAlignment.Center, Parent = art,
+		})
+		emoji.TextYAlignment = Enum.TextYAlignment.Center
+		emoji.ZIndex = 54
+	end
 
 	local nameLabel = Components.Label({
 		Text = (result.Shiny and "✨ " or "") .. (def and def.DisplayName or result.CompanionId),
-		Size = UDim2.new(1, -16, 0, 24),
-		Position = UDim2.fromOffset(8, 128),
-		TextSize = 15,
-		Color = Theme.Colors.TextBright,
+		Size = UDim2.new(1, -16, 0, 28),
+		Position = UDim2.fromOffset(8, 204),
+		TextSize = 20,
+		Color = Color3.new(1, 1, 1),
 		XAlign = Enum.TextXAlignment.Center,
 		Parent = card,
 	})
-	nameLabel.ZIndex = 53
-	local rarityLabel = Components.Label({
-		Text = def and def.Rarity or "",
-		Size = UDim2.new(1, -16, 0, 18),
-		Position = UDim2.fromOffset(8, 154),
-		TextSize = 12,
-		Color = rc,
-		XAlign = Enum.TextXAlignment.Center,
-		Parent = card,
-	})
-	rarityLabel.ZIndex = 53
+	nameLabel.ZIndex = 54
+	nameLabel.TextStrokeColor3 = Theme.Colors.Outline
+	nameLabel.TextStrokeTransparency = 0.4
 
+	-- prominent grade badge
 	local grade = result.Grade or "C"
-	local gradeLabel = Components.Label({
-		Text = `GRADE {grade}`,
-		Size = UDim2.new(1, -16, 0, 20),
-		Position = UDim2.fromOffset(8, 178),
-		TextSize = 14,
-		Color = (Theme.GradeColors :: any)[grade] or Theme.Colors.TextSoft,
-		XAlign = Enum.TextXAlignment.Center,
-		Parent = card,
-	})
-	gradeLabel.ZIndex = 53
+	local gradeColor = (Theme.GradeColors :: any)[grade] or Theme.Colors.TextSoft
+	local gradeBadge = Instance.new("TextLabel")
+	gradeBadge.AnchorPoint = Vector2.new(0.5, 0)
+	gradeBadge.Position = UDim2.new(0.5, 0, 0, 240)
+	gradeBadge.Size = UDim2.fromOffset(120, 34)
+	gradeBadge.BackgroundColor3 = gradeColor
+	gradeBadge.Font = Theme.Font
+	gradeBadge.Text = `GRADE {grade}`
+	gradeBadge.TextSize = 18
+	gradeBadge.TextColor3 = Theme.Colors.PanelDeep
+	gradeBadge.TextStrokeColor3 = Color3.new(1, 1, 1)
+	gradeBadge.TextStrokeTransparency = 0.6
+	gradeBadge.ZIndex = 54
+	Components.ApplyCorner(gradeBadge, UDim.new(0, 12))
+	Components.Outline(gradeBadge, 2)
+	gradeBadge.Parent = card
 	return card
 end
 
@@ -851,7 +917,7 @@ local function showHatchReveal(eggId: string, results: { any })
 		local container = Instance.new("Frame")
 		container.AnchorPoint = Vector2.new(0.5, 0.5)
 		container.Position = UDim2.fromScale(0.5, 0.5)
-		container.Size = UDim2.fromOffset(0, 224)
+		container.Size = UDim2.fromOffset(0, 340)
 		container.AutomaticSize = Enum.AutomaticSize.X
 		container.BackgroundTransparency = 1
 		container.ZIndex = 52
