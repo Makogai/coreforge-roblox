@@ -18,6 +18,7 @@ local Remotes = require(Shared.modules.Remotes)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Components = require(script.Parent.Parent.ui.Components)
+local UISkins = require(script.Parent.Parent.ui.UISkins)
 
 local CompanionController = {}
 
@@ -560,6 +561,85 @@ end
 -- Hatch flow: prompt on egg -> confirm overlay -> server Hatch -> reveal
 -- ---------------------------------------------------------------------------
 
+-- SKINNED odds card: when a rarity has pasteable art (UISkins.Hatch.RarityCards),
+-- the PNG is the whole card and we only overlay the pet + name + % at the zone
+-- rects the art was designed around. Falls back to the code card otherwise.
+local function buildSkinnedPetCard(
+	parent: Instance,
+	order: number,
+	companionId: string,
+	def: any,
+	rc: Color3,
+	isKnown: boolean,
+	isSecret: boolean,
+	pctText: string
+)
+	local card = Instance.new("ImageLabel")
+	card.Name = companionId .. "Card"
+	card.LayoutOrder = order
+	card.BackgroundTransparency = 1
+	card.Image = UISkins.Hatch.RarityCards[def.Rarity]
+	card.ScaleType = Enum.ScaleType.Fit
+	card.Parent = parent
+
+	-- pet zone: real pet if known, else "?" silhouette
+	local pPos, pSize, pAnchor = UISkins.Place(UISkins.Hatch.PetZone)
+	local art = Instance.new("Frame")
+	art.BackgroundTransparency = 1
+	art.Position, art.Size, art.AnchorPoint = pPos, pSize, pAnchor
+	art.ClipsDescendants = true
+	art.ZIndex = 2
+	art.Parent = card
+	if isKnown then
+		if not buildPetViewport(art, companionId) then
+			local paw = Components.Label({
+				Text = "🐾", Size = UDim2.fromScale(1, 1), TextSize = 32,
+				XAlign = Enum.TextXAlignment.Center, Parent = art,
+			})
+			paw.TextYAlignment = Enum.TextYAlignment.Center
+		end
+	else
+		local q = Components.Label({
+			Text = "?", Size = UDim2.fromScale(1, 1), TextSize = 44,
+			Color = isSecret and Theme.Colors.TextFaint or Theme.Darken(rc, 0.45),
+			XAlign = Enum.TextXAlignment.Center, Parent = art,
+		})
+		q.TextYAlignment = Enum.TextYAlignment.Center
+	end
+
+	-- name zone
+	local nPos, nSize, nAnchor = UISkins.Place(UISkins.Hatch.NameZone)
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Position, name.Size, name.AnchorPoint = nPos, nSize, nAnchor
+	name.Font = Theme.Font
+	name.Text = isSecret and "???" or def.DisplayName
+	name.TextScaled = true
+	name.TextColor3 = Color3.new(1, 1, 1)
+	name.TextStrokeColor3 = Theme.Colors.Outline
+	name.TextStrokeTransparency = 0.5
+	name.ZIndex = 2
+	name.Parent = card
+	local nMax = Instance.new("UITextSizeConstraint")
+	nMax.MaxTextSize = 16
+	nMax.Parent = name
+
+	-- % zone (secret shows the word, never a number)
+	local cPos, cSize, cAnchor = UISkins.Place(UISkins.Hatch.PctZone)
+	local pct = Instance.new("TextLabel")
+	pct.BackgroundTransparency = 1
+	pct.Position, pct.Size, pct.AnchorPoint = cPos, cSize, cAnchor
+	pct.Font = Theme.FontBold
+	pct.Text = pctText
+	pct.TextScaled = true
+	pct.TextColor3 = isSecret and Theme.Colors.TextFaint or Color3.new(1, 1, 1)
+	pct.ZIndex = 2
+	pct.Parent = card
+	local cMax = Instance.new("UITextSizeConstraint")
+	cMax.MaxTextSize = 15
+	cMax.Parent = pct
+end
+
 -- Odds/confirm screen: shows the egg's whole pool as silhouette cards with
 -- their %. Secret pets are hidden ("???", no %) -- the mystery is the hook.
 local function showHatchConfirm(eggId: string)
@@ -611,6 +691,13 @@ local function showHatchConfirm(eggId: string)
 		local rc = (Theme.RarityColors :: any)[def.Rarity] or rarity.Color
 		-- REVEALED once you've hatched it before; secrets stay hidden forever
 		local isKnown = discovered[entry.CompanionId] == true and not isSecret
+		local pctText = isSecret and "SECRET" or string.format("%.2f%%", entry.Weight / total * 100)
+
+		-- if this rarity has pasteable card art, use the skinned card + overlays
+		if UISkins.IsSet(UISkins.Hatch.RarityCards[def.Rarity]) then
+			buildSkinnedPetCard(grid, i, entry.CompanionId, def, rc, isKnown, isSecret, pctText)
+			continue
+		end
 
 		-- CANDY: rarity-colored card, thick outline + rarity rim
 		local card = Instance.new("Frame")
@@ -702,19 +789,48 @@ local function showHatchConfirm(eggId: string)
 	local triple = Controllers.DataController.Passes.TripleHatch
 	local hatchCount = triple and EggConfig.TripleHatchCount or 1
 	local totalCost = eggDef.Cost * hatchCount
-	Components.Button({
-		Text = triple
-			and `HATCH ×{hatchCount} — {NumberFormatter.FormatShort(totalCost)} {eggDef.Currency}`
-			or `HATCH — {NumberFormatter.FormatShort(eggDef.Cost)} {eggDef.Currency}`,
-		Variant = "gold",
-		Size = UDim2.new(1, 0, 0, 46),
-		Position = UDim2.new(0, 0, 1, -46),
-		TextSize = 15,
-		Parent = content,
-		OnClick = function()
+	local hatchText = if triple
+		then `HATCH ×{hatchCount} — {NumberFormatter.FormatShort(totalCost)} {eggDef.Currency}`
+		else `HATCH — {NumberFormatter.FormatShort(eggDef.Cost)} {eggDef.Currency}`
+
+	if UISkins.IsSet(UISkins.Hatch.Button) then
+		-- SKIN: your button PNG + the price text drawn on top
+		local btn = Instance.new("ImageButton")
+		btn.Size = UDim2.new(1, 0, 0, 52)
+		btn.Position = UDim2.new(0, 0, 1, -52)
+		btn.BackgroundTransparency = 1
+		btn.Image = UISkins.Hatch.Button
+		btn.ScaleType = Enum.ScaleType.Slice
+		btn.SliceCenter = Theme.Simulator.NineSliceCenter
+		btn.AutoButtonColor = false
+		btn.Parent = content
+		local label = Components.Label({
+			Text = hatchText,
+			Size = UDim2.fromScale(1, 1),
+			TextSize = 18,
+			Color = Color3.new(1, 1, 1),
+			XAlign = Enum.TextXAlignment.Center,
+			Parent = btn,
+		})
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		label.TextStrokeColor3 = Theme.Colors.Outline
+		label.TextStrokeTransparency = 0.35
+		btn.Activated:Connect(function()
 			beginHatch(eggId)
-		end,
-	})
+		end)
+	else
+		Components.Button({
+			Text = hatchText,
+			Variant = "gold",
+			Size = UDim2.new(1, 0, 0, 46),
+			Position = UDim2.new(0, 0, 1, -46),
+			TextSize = 15,
+			Parent = content,
+			OnClick = function()
+				beginHatch(eggId)
+			end,
+		})
+	end
 end
 
 -- Build a centered pet reveal card (UIScale-driven pop, never off-screen).

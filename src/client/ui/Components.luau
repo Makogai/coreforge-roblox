@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
 local UIAssets = require(script.Parent.UIAssets)
+local UISkins = require(script.Parent.UISkins)
 
 local Components = {}
 
@@ -713,11 +714,26 @@ function Components.Panel(props: {
 	panel.ClipsDescendants = true
 	panel.Parent = props.Parent
 
-	-- CARTOON: thick dark sticker outline + a bright accent rim just inside it.
-	local glowStroke = colorStroke(panel, accent, 0.3, 2)
-	glowStroke.Name = "GlowStroke"
-	outline(panel, 4)
-	Theme.ApplyPanelGradient(panel)
+	if UISkins.IsSet(UISkins.Modal.Body) then
+		-- SKIN: your PNG is the whole window (9-slice so it stretches). We drop the
+		-- code chrome and let the art provide the frame.
+		panel.BackgroundTransparency = 1
+		local body = Instance.new("ImageLabel")
+		body.Name = "SkinBody"
+		body.BackgroundTransparency = 1
+		body.Size = UDim2.fromScale(1, 1)
+		body.Image = UISkins.Modal.Body
+		body.ScaleType = Enum.ScaleType.Slice
+		body.SliceCenter = Theme.Simulator.NineSliceCenter
+		body.ZIndex = 0
+		body.Parent = panel
+	else
+		-- CARTOON: thick dark sticker outline + a bright accent rim just inside it.
+		local glowStroke = colorStroke(panel, accent, 0.3, 2)
+		glowStroke.Name = "GlowStroke"
+		outline(panel, 4)
+		Theme.ApplyPanelGradient(panel)
+	end
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
 	sizeConstraint.MinSize = Vector2.new(modal.MinWidth, modal.MinHeight)
@@ -792,31 +808,45 @@ function Components.Panel(props: {
 	closeButton.ZIndex = 10
 	applyCorner(closeButton, UDim.new(0, 13))
 	closeButton.Parent = header
-	Theme.ApplyGradient(closeButton, 0.22)
-	outline(closeButton, 3)
-	local closeRim = Instance.new("Frame")
-	closeRim.AnchorPoint = Vector2.new(0.5, 0)
-	closeRim.Position = UDim2.new(0.5, 0, 0, 4)
-	closeRim.Size = UDim2.new(1, -14, 0, 3)
-	closeRim.BackgroundColor3 = Color3.new(1, 1, 1)
-	closeRim.BackgroundTransparency = 0.5
-	closeRim.BorderSizePixel = 0
-	closeRim.ZIndex = 11
-	closeRim.Active = false
-	applyCorner(closeRim, UDim.new(1, 0))
-	closeRim.Parent = closeButton
-
-	local closeIconId = Components.ResolveIconId((UIAssets.Misc :: any).Close)
-	if closeIconId then
+	if UISkins.IsSet(UISkins.Modal.Close) then
+		-- SKIN: your close-button PNG is the whole button (shared everywhere).
 		closeButton.Text = ""
-		local closeImg = Instance.new("ImageLabel")
-		closeImg.BackgroundTransparency = 1
-		closeImg.Size = UDim2.fromScale(0.5, 0.5)
-		closeImg.AnchorPoint = Vector2.new(0.5, 0.5)
-		closeImg.Position = UDim2.fromScale(0.5, 0.5)
-		closeImg.Image = closeIconId
-		closeImg.ZIndex = 12
-		closeImg.Parent = closeButton
+		closeButton.BackgroundTransparency = 1
+		local img = Instance.new("ImageLabel")
+		img.Name = "SkinClose"
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromScale(1, 1)
+		img.Image = UISkins.Modal.Close
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 12
+		img.Parent = closeButton
+	else
+		Theme.ApplyGradient(closeButton, 0.22)
+		outline(closeButton, 3)
+		local closeRim = Instance.new("Frame")
+		closeRim.AnchorPoint = Vector2.new(0.5, 0)
+		closeRim.Position = UDim2.new(0.5, 0, 0, 4)
+		closeRim.Size = UDim2.new(1, -14, 0, 3)
+		closeRim.BackgroundColor3 = Color3.new(1, 1, 1)
+		closeRim.BackgroundTransparency = 0.5
+		closeRim.BorderSizePixel = 0
+		closeRim.ZIndex = 11
+		closeRim.Active = false
+		applyCorner(closeRim, UDim.new(1, 0))
+		closeRim.Parent = closeButton
+
+		local closeIconId = Components.ResolveIconId((UIAssets.Misc :: any).Close)
+		if closeIconId then
+			closeButton.Text = ""
+			local closeImg = Instance.new("ImageLabel")
+			closeImg.BackgroundTransparency = 1
+			closeImg.Size = UDim2.fromScale(0.5, 0.5)
+			closeImg.AnchorPoint = Vector2.new(0.5, 0.5)
+			closeImg.Position = UDim2.fromScale(0.5, 0.5)
+			closeImg.Image = closeIconId
+			closeImg.ZIndex = 12
+			closeImg.Parent = closeButton
+		end
 	end
 
 	closeButton.MouseEnter:Connect(function()
