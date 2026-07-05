@@ -781,8 +781,8 @@ function Components.Panel(props: {
 	closeButton.Size = UDim2.fromOffset(42, 42)
 	closeButton.BackgroundColor3 = Theme.Colors.CloseRed
 	closeButton.Font = Theme.FontBold
-	closeButton.Text = "✕"
-	closeButton.TextSize = 20
+	closeButton.Text = "X" -- plain X: GothamBold has no ✕ glyph (renders as tofu)
+	closeButton.TextSize = 22
 	closeButton.TextColor3 = Color3.new(1, 1, 1)
 	closeButton.TextStrokeColor3 = Theme.Colors.Outline
 	closeButton.TextStrokeTransparency = 0.4

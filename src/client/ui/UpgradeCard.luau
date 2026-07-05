@@ -69,19 +69,22 @@ function UpgradeCard.Create(props: {
 	local visual = UpgradePresentation.Get(props.UpgradeId)
 	local accent = visual.Accent
 
-	-- CARTOON: accent-tinted card, thick dark outline + bright accent rim.
+	-- CARTOON: accent-DOMINANT card body, thick dark outline + bright accent rim.
+	-- baseTint mixes the panel strongly toward the accent so cyan/gold/purple
+	-- cards actually read as those colors (0.22 was too muddy/dark).
+	local baseTint = Theme.Colors.Panel:Lerp(accent, 0.42)
 	local card = Instance.new("Frame")
 	card.Name = props.UpgradeId .. "Card"
 	card.Size = UDim2.new(1, -4, 0, CARD_HEIGHT - 4)
 	card.Position = UDim2.fromOffset(2, 2)
-	card.BackgroundColor3 = Theme.Colors.Panel:Lerp(accent, 0.22)
+	card.BackgroundColor3 = baseTint
 	card.LayoutOrder = props.LayoutOrder
 	applyCorner(card, Theme.UpgradeLayout.CardRadius + 2)
 	card.Parent = props.Parent
 
-	local stroke = colorStroke(card, accent, 0.15, 2) -- bright accent rim
+	local stroke = colorStroke(card, accent, 0.1, 2) -- bright accent rim
 	Components.Outline(card, 3) -- dark sticker border
-	Theme.ApplyGradient(card, 0.24) -- darken toward bottom
+	Theme.ApplyGradient(card, 0.16) -- gentle darken toward bottom (less mud)
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, Theme.UpgradeLayout.CardPadding)
@@ -180,12 +183,11 @@ function UpgradeCard.Create(props: {
 	costLabel.ZIndex = 3
 
 	-- hover: brighten the accent rim (card keeps its accent tint)
-	local baseTint = Theme.Colors.Panel:Lerp(accent, 0.22)
 	local function setHover(active: boolean)
 		if not Theme.AnimationsEnabled then
 			return
 		end
-		TweenService:Create(stroke, Theme.TweenFast, { Transparency = if active then 0 else 0.15 }):Play()
+		TweenService:Create(stroke, Theme.TweenFast, { Transparency = if active then 0 else 0.1 }):Play()
 		TweenService:Create(card, Theme.TweenFast, {
 			BackgroundColor3 = if active then Theme.Lighten(baseTint, 0.06) else baseTint,
 		}):Play()

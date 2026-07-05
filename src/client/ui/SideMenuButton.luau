@@ -1,24 +1,18 @@
 --!strict
--- SideMenuButton: L-shape nav button — tall icon square + shorter text strip
--- attached bottom-right, reading as ONE continuous silhouette.
---
--- Design rules (user spec):
---   * one continuous shape, same color everywhere -- NO border on the seam
---   * no outline lines at all: the L reads from its silhouette; drawn edge
---     segments caused corner gaps / double lines / seam artifacts (removed)
---   * flat fill (no per-plate gradients -- two plates with separate gradients
---     produced a visible tone step at the junction)
---   * selected = fill tinted toward the button's accent + bright label
---   * icon ~48px in the 56px square; text must never clip (padding + truncate)
---
--- Asset hook: UIAssets.Frames.SideMenuNormal/Hover/Selected (9-slice) replace
--- the flat fills when real ids are pasted; until then solid Panel color.
+-- SideMenuButton: a single rounded-rectangle cartoon nav pill.
+--   [ glossy icon chip ][ label ]  — thick dark "sticker" outline, an accent
+-- rim that brightens on hover/select, and a subtle accent-tinted body so each
+-- feature carries its color. Replaces the old L-shape composite (icon square +
+-- text strip + corner patches), which fought any attempt to draw a clean
+-- outline around the seam. Public API (Refs, CreateBadge, SetSelected,
+-- SetBadge, LayoutStaggerNav) is unchanged so callers need no edits.
 
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
 local UIAssets = require(script.Parent.UIAssets)
 local AssetUtil = require(script.Parent.AssetUtil)
+local Components = require(script.Parent.Components)
 
 local SideMenuButton = {}
 
@@ -43,130 +37,51 @@ export type Refs = {
 	SetDisabled: (disabled: boolean) -> (),
 }
 
-local SLICE = Theme.Simulator.NineSliceCenter
-local R = 12
-local R_UDIM = UDim.new(0, R)
-local SEAM_OVERLAP = 2
--- MUST be fully opaque. The L is composed of overlapping same-color layers
--- (fill + corner patches + seam overlap); with ANY transparency the overlap
--- regions compound and show as ghost squares, and rounded corner edges peek
--- through from beneath the patches. Opaque same-color layers are invisible.
-local FILL_TRANSPARENCY = 0
+local R_UDIM = UDim.new(0, 16)
 
--- named fields (NOT positional {Vector2, UDim2} -- Luau infers mixed-array
--- tables badly; see handoff notes)
--- Patch positions: UDim2 is (xScale, xOffset, yScale, yOffset). The bottom
--- rows previously had scale values in the OFFSET slots (0,1,0,0 instead of
--- 0,0,1,0), which drew the patches floating above the button's top edge --
--- the visible ghost squares -- while leaving the actual corners rounded.
-local PATCH_LAYOUT: { [string]: { Anchor: Vector2, Pos: UDim2 } } = {
-	TL = { Anchor = Vector2.new(0, 0), Pos = UDim2.new(0, 0, 0, 0) },
-	TR = { Anchor = Vector2.new(1, 0), Pos = UDim2.new(1, 0, 0, 0) },
-	BL = { Anchor = Vector2.new(0, 1), Pos = UDim2.new(0, 0, 1, 0) },
-	BR = { Anchor = Vector2.new(1, 1), Pos = UDim2.new(1, 0, 1, 0) },
-}
-
--- state -> fill color (accent = this button's feature color)
+-- state -> shell body color (accent = this button's feature color). The body is
+-- a dark panel nudged toward the accent so the rail still reads clean, then
+-- pushed hard toward the accent when selected.
 local function stateFill(state: string, accent: Color3): Color3
 	if state == "selected" then
-		return Theme.Colors.Panel:Lerp(accent, 0.16)
+		return Theme.Colors.Panel2:Lerp(accent, 0.55)
 	elseif state == "hover" then
-		return Theme.Lighten(Theme.Colors.Panel, 0.05)
+		return Theme.Colors.Panel2:Lerp(accent, 0.3)
 	elseif state == "pressed" then
-		return Theme.Colors.Panel2
+		return Theme.Colors.Panel:Lerp(accent, 0.22)
 	elseif state == "disabled" then
-		return Theme.Colors.Panel2
+		return Theme.Colors.Panel
 	end
-	return Theme.Colors.Panel
+	return Theme.Colors.Panel2:Lerp(accent, 0.14)
 end
 
-local function stateFrameSpec(state: string): { Id: string }
-	if state == "selected" then
-		return UIAssets.Frames.SideMenuSelected
-	elseif state == "hover" or state == "pressed" then
-		return UIAssets.Frames.SideMenuHover
+local function paintShell(holder: Frame, accent: Color3, state: string)
+	local shell = holder:FindFirstChild("Shell") :: Frame?
+	if not shell then
+		return
 	end
-	return UIAssets.Frames.SideMenuNormal
-end
+	local rim = shell:FindFirstChild("Rim") :: UIStroke?
+	local label = shell:FindFirstChild("NavLabel", true) :: TextLabel?
+	local selected = state == "selected"
 
-local function applyPlateBg(plate: GuiObject, spec: { Id: string }?, fallback: Color3)
-	AssetUtil.ClearAssetBackground(plate)
-	if spec and AssetUtil.ResolveId(spec) then
-		AssetUtil.ApplyNineSlice(plate, spec, fallback, SLICE)
-	elseif plate:IsA("Frame") then
-		plate.BackgroundColor3 = fallback
-		plate.BackgroundTransparency = FILL_TRANSPARENCY
+	local fill = stateFill(state, accent)
+	if Theme.AnimationsEnabled then
+		TweenService:Create(shell, Theme.TweenFast, { BackgroundColor3 = fill }):Play()
+	else
+		shell.BackgroundColor3 = fill
 	end
-end
-
-local function paintFill(fill: Frame, state: string, accent: Color3)
-	local bg = stateFill(state, accent)
-	local spec = stateFrameSpec(state)
-	local usingAsset = AssetUtil.ResolveId(spec) ~= nil
-	applyPlateBg(fill, spec, bg)
-	for _, child in fill:GetChildren() do
-		if child:IsA("Frame") and string.sub(child.Name, 1, 5) == "Patch" then
-			-- patches square off corners of the FLAT fill; with a real 9-slice
-			-- frame image the shape comes from the asset, so hide them
-			child.Visible = not usingAsset
-			child.BackgroundColor3 = bg
-			child.BackgroundTransparency = FILL_TRANSPARENCY
-		end
-	end
-end
-
-local function paintHolder(holder: Frame, accent: Color3, state: string)
-	local iconSquare = holder:FindFirstChild("IconSquare") :: Frame?
-	local textStrip = holder:FindFirstChild("TextStrip") :: Frame?
-	local label = holder:FindFirstChild("NavLabel", true) :: TextLabel?
-	if iconSquare then
-		paintFill(iconSquare, state, accent)
-	end
-	if textStrip then
-		paintFill(textStrip, state, accent)
+	if rim then
+		rim.Transparency = if selected then 0 elseif state == "hover" then 0.2 else 0.5
 	end
 	if label then
 		if state == "disabled" then
 			label.TextColor3 = Theme.Colors.TextMuted
-		elseif state == "selected" or state == "hover" then
+		elseif selected or state == "hover" then
 			label.TextColor3 = Theme.Colors.TextBright
 		else
 			label.TextColor3 = Theme.Colors.TextSoft
 		end
 	end
-end
-
-local function addPatch(parent: Frame, patchId: string)
-	local layout = PATCH_LAYOUT[patchId]
-	local patch = Instance.new("Frame")
-	patch.Name = "Patch" .. patchId
-	patch.Size = UDim2.fromOffset(R + 1, R + 1)
-	patch.AnchorPoint = layout.Anchor
-	patch.Position = layout.Pos
-	patch.BorderSizePixel = 0
-	patch.BackgroundColor3 = Theme.Colors.Panel
-	patch.BackgroundTransparency = FILL_TRANSPARENCY
-	patch.ZIndex = 2
-	patch.Parent = parent
-end
-
-local function buildFill(name: string, size: UDim2, position: UDim2, squarePatches: { string }): Frame
-	local fill = Instance.new("Frame")
-	fill.Name = name
-	fill.Size = size
-	fill.Position = position
-	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = Theme.Colors.Panel
-	fill.BackgroundTransparency = FILL_TRANSPARENCY
-	fill.ZIndex = 1
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = R_UDIM
-	corner.Parent = fill
-	applyPlateBg(fill, UIAssets.Frames.SideMenuNormal, Theme.Colors.Panel)
-	for _, patchId in squarePatches do
-		addPatch(fill, patchId)
-	end
-	return fill
 end
 
 function SideMenuButton.CreateBadge(parent: Instance, important: boolean?): TextLabel
@@ -188,7 +103,7 @@ function SideMenuButton.CreateBadge(parent: Instance, important: boolean?): Text
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = badge
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.Colors.Navy
+	stroke.Color = Theme.Colors.Outline
 	stroke.Thickness = 2
 	stroke.Parent = badge
 	badge.Parent = parent
@@ -220,9 +135,6 @@ function SideMenuButton.Create(props: Props): Refs
 	local sim = Theme.Simulator
 	local accent = props.Color or Theme.Colors.Accent
 	local disabled = props.IsDisabled == true
-	local iconSquare = sim.NavIconZoneWidth
-	local textWidth = sim.NavCellWidth - iconSquare
-	local textTop = sim.NavCellHeight - sim.NavTextHeight
 
 	local holder = Instance.new("Frame")
 	holder.Name = props.Id
@@ -231,56 +143,52 @@ function SideMenuButton.Create(props: Props): Refs
 	holder.ClipsDescendants = false
 	holder.Parent = props.Parent
 
-	-- Icon fill: round outer corners, square off BR where the text attaches
-	local iconPlate = buildFill(
-		"IconSquare",
-		UDim2.fromOffset(iconSquare, iconSquare),
-		UDim2.fromOffset(0, 0),
-		{ "BR" }
-	)
-	iconPlate.Parent = holder
+	-- shell: the one rounded body, thick outline + accent rim + gloss
+	local shell = Instance.new("Frame")
+	shell.Name = "Shell"
+	shell.Size = UDim2.fromScale(1, 1)
+	shell.BackgroundColor3 = stateFill("normal", accent)
+	shell.BorderSizePixel = 0
+	shell.ZIndex = 1
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = R_UDIM
+	corner.Parent = shell
+	shell.Parent = holder
+	Theme.ApplyGradient(shell, 0.14) -- lit-from-above gloss
+	local rim = Components.ColorStroke(shell, accent, 0.5, 2)
+	rim.Name = "Rim"
+	Components.Outline(shell, 3) -- dark sticker border
+	Components.AddSheen(shell, 0.5) -- soft top highlight (ZIndex shell+1 = 2)
 
-	local iconAnchor = Instance.new("Frame")
-	iconAnchor.Name = "IconAnchor"
-	iconAnchor.Size = UDim2.fromScale(1, 1)
-	iconAnchor.BackgroundTransparency = 1
-	iconAnchor.ZIndex = 3
-	iconAnchor.Parent = iconPlate
-	AssetUtil.ApplyIcon({
-		Parent = iconAnchor,
-		IconSpec = props.IconSpec,
+	-- glossy accent icon chip on the left, vertically centered
+	local iconSize = sim.NavCellHeight - 14
+	local chip = Components.IconChip({
 		Emoji = props.Emoji,
-		Size = UDim2.fromOffset(sim.NavIconSize, sim.NavIconSize),
-		ZIndex = 4,
+		Color = accent,
+		Size = iconSize,
+		IconId = if props.IconSpec then AssetUtil.ResolveId(props.IconSpec) else nil,
+		Parent = shell,
 	})
+	chip.Position = UDim2.new(0, 8, 0.5, -iconSize / 2)
+	chip.ZIndex = 3
 
-	-- Text fill: overlaps the seam, square off its left corners
-	local textStrip = buildFill(
-		"TextStrip",
-		UDim2.fromOffset(textWidth + SEAM_OVERLAP, sim.NavTextHeight),
-		UDim2.fromOffset(iconSquare - SEAM_OVERLAP, textTop),
-		{ "TL", "BL" }
-	)
-	textStrip.ZIndex = 2
-	textStrip.Parent = holder
-
-	-- NOTE: no UIPadding on the strip itself -- UIPadding displaces ALL
-	-- children including the corner-squaring patches, which un-squared the
-	-- left corners. The label carries its own inset instead.
+	local labelX = 8 + iconSize + 10
 	local label = Instance.new("TextLabel")
 	label.Name = "NavLabel"
-	label.Position = UDim2.fromOffset(10, 0)
-	label.Size = UDim2.new(1, -22, 1, 0)
 	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromOffset(labelX, 0)
+	label.Size = UDim2.new(1, -(labelX + 10), 1, 0)
 	label.Font = Theme.Font
 	label.Text = props.Label
-	label.TextSize = 12
+	label.TextSize = 15
 	label.TextColor3 = Theme.Colors.TextSoft
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.TextStrokeColor3 = Theme.Colors.Outline
+	label.TextStrokeTransparency = 0.5
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.ZIndex = 3
-	label.Parent = textStrip
+	label.Parent = shell
 
 	local hitbox = Instance.new("TextButton")
 	hitbox.Name = "Hitbox"
@@ -291,7 +199,19 @@ function SideMenuButton.Create(props: Props): Refs
 	hitbox.ZIndex = 5
 	hitbox.Parent = holder
 
-	local badge = SideMenuButton.CreateBadge(iconPlate)
+	local badge = SideMenuButton.CreateBadge(shell)
+
+	holder:SetAttribute("AccentColor", accent)
+	holder:SetAttribute("Selected", props.IsSelected == true)
+
+	local function setVisual(state: string)
+		if disabled then
+			state = "disabled"
+		elseif holder:GetAttribute("Selected") == true then
+			state = "selected"
+		end
+		paintShell(holder, accent, state)
+	end
 
 	local refs: Refs = {
 		Holder = holder,
@@ -303,29 +223,17 @@ function SideMenuButton.Create(props: Props): Refs
 		SetDisabled = function(isDisabled: boolean)
 			disabled = isDisabled
 			hitbox.Active = not isDisabled
-			paintHolder(holder, accent, if isDisabled then "disabled" else "normal")
+			setVisual(if isDisabled then "disabled" else "normal")
 		end,
 	}
-
-	local function setVisual(state: string)
-		if disabled then
-			state = "disabled"
-		elseif holder:GetAttribute("Selected") == true then
-			state = "selected"
-		end
-		paintHolder(holder, accent, state)
-	end
 
 	refs.SetSelected = function(selected: boolean)
 		holder:SetAttribute("Selected", selected)
 		setVisual(if selected then "selected" else "normal")
 	end
 
-	holder:SetAttribute("AccentColor", accent)
-	holder:SetAttribute("Selected", props.IsSelected == true)
 	setVisual(if props.IsSelected then "selected" else "normal")
-
-	if props.IsDisabled then
+	if disabled then
 		refs.SetDisabled(true)
 	end
 
@@ -348,7 +256,7 @@ function SideMenuButton.Create(props: Props): Refs
 		if Theme.AnimationsEnabled then
 			local scale = holder:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 			scale.Parent = holder
-			scale.Scale = 0.97
+			scale.Scale = 0.96
 		end
 		if not holder:GetAttribute("Selected") then
 			setVisual("pressed")
@@ -379,7 +287,7 @@ end
 function SideMenuButton.SetSelected(holder: Frame, selected: boolean)
 	holder:SetAttribute("Selected", selected)
 	local accent = holder:GetAttribute("AccentColor") :: Color3? or Theme.Colors.Accent
-	paintHolder(holder, accent, if selected then "selected" else "normal")
+	paintShell(holder, accent, if selected then "selected" else "normal")
 end
 
 function SideMenuButton.LayoutStaggerNav(dock: Frame, holders: { Frame })

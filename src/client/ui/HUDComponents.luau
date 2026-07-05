@@ -87,6 +87,7 @@ function HUDComponents.StatCapsule(props: {
 	capsule.LayoutOrder = props.LayoutOrder or 0
 	applyCorner(capsule, UDim.new(0, sim.StatPillRadius))
 	hairline(capsule, 0.88)
+	Components.Outline(capsule, 2.5) -- CARTOON: thick dark sticker border
 	Theme.ApplyGradient(capsule, 0.08)
 	capsule.Parent = props.Parent
 
@@ -235,7 +236,8 @@ function HUDComponents.UtilityIconButton(props: {
 	button.Text = ""
 	button.AutoButtonColor = false
 	applyCorner(button, UDim.new(0, 12))
-	hairline(button, 0.86) -- single border; no colored second stroke
+	hairline(button, 0.86)
+	Components.Outline(button, 2.5) -- CARTOON: thick dark sticker border
 	Theme.ApplyGradient(button, 0.08)
 	button.Parent = container
 
@@ -331,7 +333,8 @@ function HUDComponents.ProfileCard(props: { Parent: Instance? }): {
 	card.BackgroundColor3 = Theme.Colors.Panel
 	card.BackgroundTransparency = 0.03
 	applyCorner(card, UDim.new(0, 18))
-	hairline(card, 0.84) -- single border; avatar ring is the one accent
+	hairline(card, 0.84) -- avatar ring is the one accent
+	Components.Outline(card, 3) -- CARTOON: thick dark sticker border
 	Theme.ApplyGradient(card, 0.08)
 	card.Parent = props.Parent
 	AssetUtil.ApplyNineSlice(card, UIAssets.Frames.ProfileCard, Theme.Colors.Panel, SLICE)
@@ -423,7 +426,8 @@ function HUDComponents.QuestTrackerPanel(props: { Parent: Instance }): { Panel: 
 	panel.BackgroundColor3 = Theme.Colors.Panel
 	panel.BackgroundTransparency = 0.03
 	applyCorner(panel, UDim.new(0, 16))
-	hairline(panel, 0.86) -- single border
+	hairline(panel, 0.86)
+	Components.Outline(panel, 2.5) -- CARTOON: thick dark sticker border
 	Theme.ApplyGradient(panel, 0.08)
 	panel.Parent = props.Parent
 	AssetUtil.ApplyNineSlice(panel, UIAssets.Frames.QuestTracker, Theme.Colors.Panel, SLICE)
@@ -518,7 +522,8 @@ function HUDComponents.GameplayBar(props: {
 	bar.BackgroundTransparency = 0.02
 	bar.ClipsDescendants = false
 	applyCorner(bar, UDim.new(0, 22))
-	hairline(bar, 0.84) -- single border
+	hairline(bar, 0.84)
+	Components.Outline(bar, 3) -- CARTOON: thick dark sticker border
 	Theme.ApplyGradient(bar, 0.08)
 	bar.Parent = props.Parent
 	AssetUtil.ApplyNineSlice(bar, UIAssets.Frames.BottomBar, Theme.Colors.Panel2, SLICE)
