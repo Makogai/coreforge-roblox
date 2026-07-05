@@ -65,6 +65,7 @@ local initOrder = {
 	"UIController",
 	"TooltipController",
 	"NotificationController",
+	"MusicController",
 	"MiningController",
 	"UpgradeController",
 	"PickaxeShopController", -- prompt-opened Pickaxe Smith (no rail button)

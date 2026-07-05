@@ -117,6 +117,17 @@ local AssetConfig = {
 		Ascend = { Id = "rbxassetid://9114065882", Volume = 1.0 },
 	},
 
+	-- ===== Background music ==================================================
+	-- ██ PASTE YOUR MUSIC IDS HERE ██ MusicController loops through them (2D,
+	-- non-positional). Leave the list empty to disable music. Volume 0-1.
+	Music = {
+		Volume = 0.35,
+		Tracks = {
+			-- "rbxassetid://0",
+			-- "rbxassetid://0",
+		},
+	},
+
 	-- ===== VFX hooks =========================================================
 	-- Names of ParticleEmitter templates under ReplicatedStorage/Assets/VFX.
 	-- If missing, clients skip the effect gracefully.

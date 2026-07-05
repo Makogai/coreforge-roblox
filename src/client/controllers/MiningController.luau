@@ -61,6 +61,87 @@ local function targetNodeUnderCursor(): Instance?
 	return result and nodeFromInstance(result.Instance)
 end
 
+-- ---------------------------------------------------------------------------
+-- Pickaxe swing: plays the MineSwing animation if an id is pasted in
+-- AssetConfig.Animations.MineSwing, otherwise a procedural tool-swing on the
+-- equipped pickaxe's Motor6D (works with zero assets, visible to the swinger).
+-- ---------------------------------------------------------------------------
+local swingTrack: AnimationTrack? = nil
+local proceduralSwinging = false
+
+local function resetSwingTrack()
+	if swingTrack then
+		swingTrack:Stop(0)
+		swingTrack = nil
+	end
+end
+
+local function ensureSwingTrack(): AnimationTrack?
+	local id = (AssetConfig.Animations :: any).MineSwing
+	if not id or id == "rbxassetid://0" or id == "" then
+		return nil
+	end
+	if swingTrack then
+		return swingTrack
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return nil
+	end
+	local anim = Instance.new("Animation")
+	anim.AnimationId = id
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(anim)
+	end)
+	if ok then
+		swingTrack = track
+	end
+	return swingTrack
+end
+
+local function proceduralSwing()
+	if proceduralSwinging then
+		return
+	end
+	local character = player.Character
+	local holder = character and character:FindFirstChild("EquippedPickaxe")
+	if not holder then
+		return
+	end
+	local primary: BasePart? = if holder:IsA("Model")
+		then holder.PrimaryPart
+		elseif holder:IsA("BasePart") then holder
+		else nil
+	local motor = primary and primary:FindFirstChild("PickaxeGrip")
+	if not motor or not motor:IsA("Motor6D") then
+		return
+	end
+	proceduralSwinging = true
+	local rest = motor.C0
+	local swung = rest * CFrame.Angles(math.rad(-70), 0, 0)
+	local up = TweenService:Create(motor,
+		TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { C0 = swung })
+	up.Completed:Connect(function()
+		TweenService:Create(motor,
+			TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { C0 = rest }):Play()
+		task.delay(0.15, function()
+			proceduralSwinging = false
+		end)
+	end)
+	up:Play()
+end
+
+local function swingPickaxe()
+	local track = ensureSwingTrack()
+	if track then
+		track:Play(0.05)
+	else
+		proceduralSwing()
+	end
+end
+
 local function tryHit(node: Instance?)
 	if not node then
 		return
@@ -77,7 +158,7 @@ local function tryHit(node: Instance?)
 		return
 	end
 	requestHitRemote:FireServer(node:GetAttribute("Guid"))
-	-- PLACEHOLDER: play AssetConfig.Animations.MineSwing on the character here
+	swingPickaxe()
 end
 
 -- ---------------------------------------------------------------------------
@@ -198,6 +279,9 @@ function MiningController:Init(controllers)
 end
 
 function MiningController:Start()
+	-- reload the swing animation track on each new character (new Animator)
+	player.CharacterAdded:Connect(resetSwingTrack)
+
 	-- Click / tap / hold input
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gameProcessed then
