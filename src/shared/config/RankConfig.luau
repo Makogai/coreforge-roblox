@@ -98,7 +98,7 @@ local TitleImages: { [string]: string } = {
 	-- Miner = "rbxassetid://0",
 	-- Forgehand = "rbxassetid://0",
 	-- Islander = "rbxassetid://0",
-	-- Ascendant = "rbxassetid://114111512609038",
+	Ascendant = "rbxassetid://114111512609038",
 	-- Corebreaker = "rbxassetid://0",
 	-- Grandforger = "rbxassetid://0",
 	-- IsleLegend = "rbxassetid://0",
@@ -112,7 +112,7 @@ end
 -- (a ParticleEmitter or a small Model). Leave empty for the built-in procedural
 -- rank-colored aura. Ranks tier 1 (Drifter) never show an aura.
 local Auras: { [string]: string } = {
-	-- Ascendant = "VFX/AscendantAura",
+	Ascendant = "VFX/AscendantAura",
 	-- IsleLegend = "VFX/LegendAura",
 }
 for _, def in Ranks do
@@ -122,6 +122,16 @@ end
 local RankConfig = {
 	Ranks = Ranks,
 }
+
+-- Tier index (1-based) for a rank Id, or nil if unknown.
+function RankConfig.TierOfId(rankId: string): number?
+	for i, def in Ranks do
+		if def.Id == rankId then
+			return i
+		end
+	end
+	return nil
+end
 
 -- Shared name tint used by BOTH the overhead nametag and chat, so a player's
 -- name color is consistent everywhere. VIP wins (gold); otherwise rank color.

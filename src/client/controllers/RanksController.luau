@@ -7,6 +7,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local RankConfig = require(Shared.config.RankConfig)
 local NumberFormatter = require(Shared.modules.NumberFormatter)
+local Remotes = require(Shared.modules.Remotes)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Components = require(script.Parent.Parent.ui.Components)
@@ -41,6 +42,16 @@ local function rebuild()
 
 	local stats = currentStats()
 	local currentTier = RankConfig.EvaluateTier(stats)
+
+	-- which title is currently equipped/displayed ("" = auto = highest earned)
+	local equippedId = Data:Get("EquippedTitle")
+	local displayTier = currentTier
+	if type(equippedId) == "string" and equippedId ~= "" then
+		local t = RankConfig.TierOfId(equippedId)
+		if t and t <= currentTier then
+			displayTier = t
+		end
+	end
 
 	for index, def in RankConfig.Ranks do
 		local isCurrent = index == currentTier
@@ -87,23 +98,41 @@ local function rebuild()
 			Parent = card,
 		})
 
-		-- status badge top-right
-		local badgeText = if isCurrent then "CURRENT" elseif isEarned then "✓ EARNED" else "LOCKED"
-		local badge = Instance.new("TextLabel")
-		badge.AnchorPoint = Vector2.new(1, 0)
-		badge.Position = UDim2.new(1, -12, 0, 14)
-		badge.Size = UDim2.fromOffset(0, 18)
-		badge.AutomaticSize = Enum.AutomaticSize.X
-		badge.BackgroundColor3 = if isCurrent then def.Color else Theme.Colors.Raised
-		badge.BackgroundTransparency = if isCurrent then 0 else 0.3
-		badge.Font = Theme.FontBold
-		badge.Text = " " .. badgeText .. " "
-		badge.TextSize = 9
-		badge.TextColor3 = if isCurrent then Theme.Colors.PanelDeep
-			elseif isEarned then Theme.Colors.Success
-			else Theme.Colors.TextFaint
-		Components.ApplyCorner(badge, UDim.new(1, 0))
-		badge.Parent = card
+		-- top-right: earned/current tiers get an EQUIP button; locked tiers a badge
+		if index <= currentTier then
+			local isEquipped = index == displayTier
+			local eq = Components.Button({
+				Text = isEquipped and "EQUIPPED" or "EQUIP TITLE",
+				Size = UDim2.fromOffset(104, 26),
+				Position = UDim2.new(1, -116, 0, 12),
+				Color = isEquipped and def.Color or Theme.Colors.Raised,
+				TextSize = 11,
+				Parent = card,
+				OnClick = function()
+					-- equipping the current-tier card resets to auto ("")
+					local target = if index == currentTier then "" else def.Id
+					Remotes.GetEvent("Ranks", "SetTitle"):FireServer(target)
+				end,
+			})
+			eq.ZIndex = 3
+			if isEquipped then
+				eq.AutoButtonColor = false
+			end
+		else
+			local badge = Instance.new("TextLabel")
+			badge.AnchorPoint = Vector2.new(1, 0)
+			badge.Position = UDim2.new(1, -12, 0, 14)
+			badge.Size = UDim2.fromOffset(0, 18)
+			badge.AutomaticSize = Enum.AutomaticSize.X
+			badge.BackgroundColor3 = Theme.Colors.Raised
+			badge.BackgroundTransparency = 0.3
+			badge.Font = Theme.FontBold
+			badge.Text = " LOCKED "
+			badge.TextSize = 9
+			badge.TextColor3 = Theme.Colors.TextFaint
+			Components.ApplyCorner(badge, UDim.new(1, 0))
+			badge.Parent = card
+		end
 
 		-- per-requirement progress rows
 		if #rows == 0 then
@@ -169,7 +198,7 @@ function RanksController:Start()
 	})
 	Controllers.DataController.Changed:Connect(function(key: string)
 		if key == "LifetimeCoins" or key == "LifetimeEnergy" or key == "AscensionCount"
-			or key == "Stats" or key == "Achievements" then
+			or key == "Stats" or key == "Achievements" or key == "EquippedTitle" then
 			-- cheap: only rebuild while the panel is actually open
 			if panelRef and panelRef.Visible then
 				rebuild()

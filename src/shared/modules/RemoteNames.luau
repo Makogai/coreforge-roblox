@@ -48,6 +48,9 @@ local RemoteNames: { [string]: { [string]: RemoteDef } } = {
 		ClaimGift = { Name = "ClaimGift", Kind = "Event", Direction = "C2S" }, -- (giftId)
 		InboxUpdated = { Name = "InboxUpdated", Kind = "Event", Direction = "S2C" }, -- (inbox)
 	},
+	Ranks = {
+		SetTitle = { Name = "SetTitle", Kind = "Event", Direction = "C2S" }, -- (rankId | "" for auto)
+	},
 	Trading = {
 		RequestTrade = { Name = "RequestTrade", Kind = "Event", Direction = "C2S" }, -- (targetUserId)
 		RespondRequest = { Name = "RespondRequest", Kind = "Event", Direction = "C2S" }, -- (fromUserId, accept)

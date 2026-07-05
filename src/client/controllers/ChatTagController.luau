@@ -29,7 +29,8 @@ function ChatTagController:Start()
 			return nil
 		end
 		local tags = {}
-		local tier = sender:GetAttribute("RankTier") :: number?
+		-- display the EQUIPPED title (falls back to earned rank)
+		local tier = (sender:GetAttribute("EquippedTitleTier") or sender:GetAttribute("RankTier")) :: number?
 		local isVip = sender:GetAttribute("IsVIP") == true
 
 		-- rank title (skip the base tier -- everyone has it, pure noise)

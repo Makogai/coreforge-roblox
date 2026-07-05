@@ -53,8 +53,14 @@ local function ascTierFor(count: number): (number, AscTier)
 	return index, ASC_TIERS[index]
 end
 
+-- When true, the ascension badge takes the color of the EQUIPPED TITLE (so it
+-- "pops off" to match the title you're flexing); the SHAPE still evolves with
+-- count. Set false to color it purely by ascension count (ASC_TIERS).
+local ASC_COLOR_BY_TITLE = true
+
+-- the DISPLAYED rank = equipped title (EquippedTitleTier) if set, else earned.
 local function rankFor(player: Player): RankConfig.RankDef
-	local tier = player:GetAttribute("RankTier")
+	local tier = player:GetAttribute("EquippedTitleTier") or player:GetAttribute("RankTier")
 	local ranks = RankConfig.Ranks
 	if type(tier) == "number" and ranks[tier] then
 		return ranks[tier]
@@ -236,7 +242,7 @@ local function refreshTag(player: Player)
 	end
 	local billboard = (head:FindFirstChild("RankTag") :: BillboardGui?) or buildTag(head)
 	local rank = rankFor(player)
-	local tier = player:GetAttribute("RankTier") :: number?
+	local tier = (player:GetAttribute("EquippedTitleTier") or player:GetAttribute("RankTier")) :: number?
 	local isVip = player:GetAttribute("IsVIP") == true
 	local topRow = billboard:FindFirstChild("TopRow")
 	local nameLabel = billboard:FindFirstChild("PlayerName") :: TextLabel?
@@ -274,24 +280,26 @@ local function refreshTag(player: Player)
 		local number = ascBadge:FindFirstChild("Number") :: TextLabel
 		local glow = ascBadge:FindFirstChild("Glow") :: Frame
 
+		-- shape/glow evolve with COUNT; color can follow the equipped TITLE
+		local ascColor = if ASC_COLOR_BY_TITLE then rank.Color else ascTier.Color
 		number.Text = tostring(count)
 		local img = ASC_SHAPE_IMAGES[tierIndex]
 		if img and img ~= "" and img ~= "rbxassetid://0" then
 			shapeImage.Image = img
-			shapeImage.ImageColor3 = ascTier.Color
+			shapeImage.ImageColor3 = ascColor
 			shapeImage.Visible = true
 			shape.Visible = false
 		else
 			shapeImage.Visible = false
 			shape.Visible = true
-			shape.BackgroundColor3 = ascTier.Color
+			shape.BackgroundColor3 = ascColor
 			shape.Rotation = ascTier.Rotation
 			-- a rotated square's diagonal overflows the badge -- shrink it to fit
 			shape.Size = if ascTier.Rotation ~= 0 then UDim2.fromScale(0.72, 0.72) else UDim2.fromScale(1, 1)
 			shapeCorner.CornerRadius = UDim.new(ascTier.Corner, 0)
 		end
 		glow.Visible = ascTier.Glow
-		glow.BackgroundColor3 = ascTier.Color
+		glow.BackgroundColor3 = ascColor
 	end
 
 	local vipLabel = topRow:FindFirstChild("Vip") :: TextLabel
@@ -331,6 +339,9 @@ function NametagService:Start()
 	Services.PlayerDataService.ProfileLoaded:Connect(function(player)
 		refreshAttributes(player)
 		player:GetAttributeChangedSignal("RankTier"):Connect(function()
+			refreshTag(player)
+		end)
+		player:GetAttributeChangedSignal("EquippedTitleTier"):Connect(function()
 			refreshTag(player)
 		end)
 		player.CharacterAdded:Connect(function(character)
