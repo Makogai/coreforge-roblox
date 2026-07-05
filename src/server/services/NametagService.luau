@@ -17,7 +17,6 @@ local NametagService = {}
 local Services: any
 
 local VIP_COLOR = Color3.fromRGB(255, 200, 60)
-local ASC_COLOR = Color3.fromRGB(200, 100, 255)
 local NAME_COLOR = Color3.fromRGB(245, 247, 252)
 local PILL_TEXT = Color3.fromRGB(10, 14, 24)
 
@@ -52,35 +51,56 @@ local function buildTag(head: BasePart): BillboardGui
 	layout.Padding = UDim.new(0, 4)
 	layout.Parent = topRow
 
+	-- ascension = a gold badge (⭐ N). ⭐ is a real emoji so it renders; the old
+	-- ✦ (U+2726) is a symbol with no emoji-font route, so it showed as tofu.
 	local ascLabel = Instance.new("TextLabel")
 	ascLabel.Name = "Asc"
-	ascLabel.BackgroundTransparency = 1
+	ascLabel.BackgroundColor3 = VIP_COLOR
 	ascLabel.AutomaticSize = Enum.AutomaticSize.X
 	ascLabel.Size = UDim2.fromOffset(0, 20)
-	ascLabel.Font = Enum.Font.GothamBold
-	ascLabel.TextSize = 12
-	ascLabel.TextColor3 = ASC_COLOR
-	ascLabel.TextStrokeTransparency = 0.5
+	ascLabel.Font = Enum.Font.FredokaOne
+	ascLabel.TextSize = 13
+	ascLabel.TextColor3 = PILL_TEXT
 	ascLabel.Text = ""
+	ascLabel.Visible = false
 	ascLabel.LayoutOrder = 1
 	ascLabel.Parent = topRow
+	local ascCorner = Instance.new("UICorner")
+	ascCorner.CornerRadius = UDim.new(1, 0)
+	ascCorner.Parent = ascLabel
+	local ascPad = Instance.new("UIPadding")
+	ascPad.PaddingLeft = UDim.new(0, 6)
+	ascPad.PaddingRight = UDim.new(0, 6)
+	ascPad.Parent = ascLabel
+	local ascStroke = Instance.new("UIStroke")
+	ascStroke.Color = PILL_TEXT
+	ascStroke.Thickness = 1.5
+	ascStroke.Transparency = 0.4
+	ascStroke.Parent = ascLabel
 
 	local pill = Instance.new("TextLabel")
 	pill.Name = "TitlePill"
 	pill.AutomaticSize = Enum.AutomaticSize.X
-	pill.Size = UDim2.fromOffset(0, 18)
+	pill.Size = UDim2.fromOffset(0, 22)
 	pill.Font = Enum.Font.FredokaOne
-	pill.TextSize = 11
-	pill.TextColor3 = PILL_TEXT
+	pill.TextSize = 14
+	pill.TextColor3 = Color3.new(1, 1, 1)
+	pill.TextStrokeColor3 = PILL_TEXT
+	pill.TextStrokeTransparency = 0.3
 	pill.Text = ""
 	pill.LayoutOrder = 2
 	pill.Parent = topRow
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = pill
+	local pillStroke = Instance.new("UIStroke")
+	pillStroke.Color = PILL_TEXT
+	pillStroke.Thickness = 2
+	pillStroke.Transparency = 0.25
+	pillStroke.Parent = pill
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 8)
-	pad.PaddingRight = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = pill
 
 	local vipLabel = Instance.new("TextLabel")
@@ -118,10 +138,7 @@ local function refreshTag(player: Player)
 	if not head then
 		return
 	end
-	local billboard = head:FindFirstChild("RankTag") :: BillboardGui?
-	if not billboard then
-		billboard = buildTag(head)
-	end
+	local billboard = (head:FindFirstChild("RankTag") :: BillboardGui?) or buildTag(head)
 	local rank = rankFor(player)
 	local topRow = billboard:FindFirstChild("TopRow")
 	local nameLabel = billboard:FindFirstChild("PlayerName") :: TextLabel?
@@ -135,7 +152,9 @@ local function refreshTag(player: Player)
 
 	local ascensions = player:GetAttribute("Ascensions")
 	local ascLabel = topRow:FindFirstChild("Asc") :: TextLabel
-	ascLabel.Text = (type(ascensions) == "number" and ascensions > 0) and `✦{ascensions}` or ""
+	local hasAsc = type(ascensions) == "number" and ascensions > 0
+	ascLabel.Visible = hasAsc
+	ascLabel.Text = hasAsc and `⭐{ascensions}` or ""
 
 	local vipLabel = topRow:FindFirstChild("Vip") :: TextLabel
 	vipLabel.Text = player:GetAttribute("IsVIP") and "👑" or ""

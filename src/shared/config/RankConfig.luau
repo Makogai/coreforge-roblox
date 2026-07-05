@@ -61,7 +61,7 @@ local Ranks: { RankDef } = {
 		Requirements = { LifetimeCoins = 750_000, AchievementCount = 3 },
 	},
 	{
-		Id = "Ascendant", Title = "Ascendant", Emoji = "✦",
+		Id = "Ascendant", Title = "Ascendant", Emoji = "💠",
 		Color = Color3.fromRGB(176, 131, 255),
 		Requirements = { Ascensions = 1, LifetimeCoins = 2_000_000 },
 	},

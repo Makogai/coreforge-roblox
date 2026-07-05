@@ -39,8 +39,13 @@ local petModels: { [Player]: { Instance } } = {} -- per-player pet models (ALL p
 -- art area via a ViewportFrame. Falls back to nil if nothing resolves.
 local function buildPetViewport(parent: Instance, companionId: string): ViewportFrame?
 	local entry = (AssetConfig.Companions :: any)[companionId]
-	local model = entry and AssetResolver.Resolve(entry)
-	if not model then
+	if not entry then
+		return nil
+	end
+	-- defensive: a malformed asset entry must fall back to the emoji, never throw
+	-- (a throw here used to abort the whole inventory rebuild mid-loop).
+	local ok, model = pcall(AssetResolver.Resolve, entry)
+	if not ok or not model then
 		return nil
 	end
 
@@ -300,8 +305,17 @@ rebuildInventory = function()
 	end)
 
 	for order, item in list do
-		buildCompanionCard(inventoryScroll :: Instance, order,
+		-- one bad record must NOT abort the whole loop (that's the "empty card +
+		-- no other pets" regression). Build defensively; clean up + warn on fail.
+		local ok, err = pcall(buildCompanionCard, inventoryScroll :: Instance, order,
 			item.Uid, item.Record, table.find(equipped, item.Uid) ~= nil)
+		if not ok then
+			warn(`[CompanionController] card build failed for pet '{item.Record.Id}' ({item.Uid}): {err}`)
+			local partial = inventoryScroll:FindFirstChild(item.Uid)
+			if partial then
+				partial:Destroy() -- remove the half-built empty card
+			end
+		end
 	end
 	animateNextBuild = false -- consumed: data refreshes stay instant
 end

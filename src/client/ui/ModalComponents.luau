@@ -105,19 +105,21 @@ function ModalComponents.ModalWindow(props: {
 		AnchorPoint = Vector2.new(0, 0.5),
 	})
 
-	Components.Label({
+	local titleLabel = Components.Label({
 		Text = props.Title,
-		Size = UDim2.new(1, -120, 0, 26),
-		Position = UDim2.fromOffset(62, 14),
-		TextSize = Theme.TextSizes.Title + 1,
-		Color = Theme.Colors.TextBright,
+		Size = UDim2.new(1, -120, 0, 32),
+		Position = UDim2.fromOffset(62, if props.Subtitle then 10 else 20),
+		TextSize = Theme.TextSizes.Title + 6, -- big chunky headline
+		Color = Color3.new(1, 1, 1),
 		Parent = banner,
 	})
+	titleLabel.TextStrokeColor3 = Theme.Colors.Outline
+	titleLabel.TextStrokeTransparency = 0.25
 	if props.Subtitle then
 		Components.Label({
 			Text = props.Subtitle,
 			Size = UDim2.new(1, -120, 0, 18),
-			Position = UDim2.fromOffset(62, 40),
+			Position = UDim2.fromOffset(62, 44),
 			TextSize = 12,
 			Bold = false,
 			Color = Theme.Colors.TextMuted,
