@@ -28,6 +28,9 @@ local HttpService = game:GetService("HttpService")
 local inventoryScroll: ScrollingFrame?
 local hatchScroll: ScrollingFrame?
 local slotsLabel: TextLabel?
+local hatchOverlay: Frame? -- the confirm panel OR the reveal overlay
+local rollingOverlay: Frame? -- the spinner shown while waiting for HatchResult
+local isHatching = false -- true from "Hatch" fire until the reveal is dismissed
 local activeTab = "Inventory"
 local activeFilter = "All"
 local animateNextBuild = false -- bounce-in only when the panel/tab opens,
@@ -321,6 +324,82 @@ rebuildInventory = function()
 end
 
 -- ---------------------------------------------------------------------------
+-- Rolling lock: block re-hatching (E-spam) from the moment "Hatch" is fired
+-- until the reveal is dismissed. A spinner covers the server round-trip.
+-- ---------------------------------------------------------------------------
+local function finishRolling()
+	if rollingOverlay then
+		rollingOverlay:Destroy()
+		rollingOverlay = nil
+	end
+end
+
+local function showRolling()
+	finishRolling()
+	local overlay = Instance.new("Frame")
+	overlay.Name = "HatchRolling"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+	overlay.BackgroundTransparency = 0.5
+	overlay.ZIndex = 60
+	overlay.Parent = Controllers.UIController:GetScreenGui()
+	rollingOverlay = overlay
+
+	local spinner = Instance.new("TextLabel")
+	spinner.AnchorPoint = Vector2.new(0.5, 0.5)
+	spinner.Position = UDim2.fromScale(0.5, 0.45)
+	spinner.Size = UDim2.fromOffset(140, 140)
+	spinner.BackgroundTransparency = 1
+	spinner.Font = Theme.Font
+	spinner.Text = "🥚"
+	spinner.TextSize = 110
+	spinner.ZIndex = 61
+	spinner.Parent = overlay
+
+	local label = Components.Label({
+		Text = "Hatching...",
+		Size = UDim2.fromOffset(360, 32),
+		Position = UDim2.new(0.5, -180, 0.5, 70),
+		TextSize = 24,
+		Color = Color3.new(1, 1, 1),
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = overlay,
+	})
+	label.ZIndex = 61
+
+	task.spawn(function()
+		local t = 0
+		while rollingOverlay == overlay and overlay.Parent do
+			t += 1
+			spinner.Rotation = math.sin(t * 0.35) * 20
+			task.wait(0.03)
+		end
+	end)
+end
+
+-- Single entry point for hatching: locks, closes the confirm, shows the
+-- spinner, then fires the server request. HatchResult clears the spinner.
+local function beginHatch(eggId: string)
+	if isHatching then
+		return
+	end
+	isHatching = true
+	if hatchOverlay then
+		hatchOverlay:Destroy()
+		hatchOverlay = nil
+	end
+	showRolling()
+	Remotes.GetEvent("Companions", "Hatch"):FireServer(eggId)
+	-- safety: release the lock if the server never answers
+	task.delay(6, function()
+		if isHatching and rollingOverlay then
+			finishRolling()
+			isHatching = false
+		end
+	end)
+end
+
+-- ---------------------------------------------------------------------------
 -- Hatch tab: eggs on unlocked islands, with odds + hatch button
 -- (server re-validates zone access, cost, everything)
 -- ---------------------------------------------------------------------------
@@ -384,7 +463,7 @@ local function rebuildHatch()
 			TextSize = 12,
 			Parent = card,
 			OnClick = function()
-				Remotes.GetEvent("Companions", "Hatch"):FireServer(eggId)
+				beginHatch(eggId)
 			end,
 		})
 	end
@@ -480,7 +559,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Hatch flow: prompt on egg -> confirm overlay -> server Hatch -> reveal
 -- ---------------------------------------------------------------------------
-local hatchOverlay: Frame?
 
 -- Odds/confirm screen: shows the egg's whole pool as silhouette cards with
 -- their %. Secret pets are hidden ("???", no %) -- the mystery is the hook.
@@ -593,7 +671,7 @@ local function showHatchConfirm(eggId: string)
 		TextSize = 15,
 		Parent = content,
 		OnClick = function()
-			Remotes.GetEvent("Companions", "Hatch"):FireServer(eggId)
+			beginHatch(eggId)
 		end,
 	})
 end
@@ -687,13 +765,28 @@ local function showHatchReveal(eggId: string, results: { any })
 	egg.Name = "Egg"
 	egg.AnchorPoint = Vector2.new(0.5, 0.5)
 	egg.Position = UDim2.fromScale(0.5, 0.5)
-	egg.Size = UDim2.fromOffset(150, 150)
+	egg.Size = UDim2.fromOffset(210, 210)
 	egg.BackgroundTransparency = 1
 	egg.Font = Theme.Font
 	egg.Text = "🥚"
-	egg.TextSize = 120
+	egg.TextSize = 165
 	egg.ZIndex = 51
 	egg.Parent = overlay
+
+	-- soft glow backdrop behind the egg (child so it pops/fades with it)
+	local glow = Instance.new("Frame")
+	glow.Name = "EggGlow"
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1.5, 1.5)
+	glow.BackgroundColor3 = Theme.Colors.Purple
+	glow.BackgroundTransparency = 0.78
+	glow.BorderSizePixel = 0
+	glow.ZIndex = 50
+	local glowCorner = Instance.new("UICorner")
+	glowCorner.CornerRadius = UDim.new(1, 0)
+	glowCorner.Parent = glow
+	glow.Parent = egg
 
 	local dismiss = Instance.new("TextButton")
 	dismiss.Size = UDim2.fromScale(1, 1)
@@ -708,6 +801,7 @@ local function showHatchReveal(eggId: string, results: { any })
 		if hatchOverlay == overlay then
 			hatchOverlay = nil
 		end
+		isHatching = false -- roll fully done: re-allow hatching
 	end
 	dismiss.Activated:Connect(cleanup)
 
@@ -981,20 +1075,27 @@ function CompanionController:Start()
 	end)
 
 	Remotes.GetEvent("Companions", "HatchResult").OnClientEvent:Connect(function(eggId, results, reason)
+		finishRolling() -- clear the spinner regardless of outcome
 		if results then
-			showHatchReveal(eggId, results)
-		elseif reason then
-			Controllers.NotificationController:Toast("error", tostring(reason))
+			showHatchReveal(eggId, results) -- clears isHatching when dismissed
+		else
+			isHatching = false -- error/no-result: release the lock now
+			if reason then
+				Controllers.NotificationController:Toast("error", tostring(reason))
+			end
 		end
 	end)
 
-	-- Egg prompts open the hatch confirm
+	-- Egg prompts open the hatch confirm (blocked while a roll is in progress)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local station = prompt.Parent :: Instance?
 		while station and station:GetAttribute("StationType") == nil do
 			station = station.Parent
 		end
 		if station and station:GetAttribute("StationType") == "Egg" then
+			if isHatching then
+				return -- roll in progress: ignore the E-press
+			end
 			local eggId = station:GetAttribute("EggId")
 			if type(eggId) == "string" then
 				showHatchConfirm(eggId)
