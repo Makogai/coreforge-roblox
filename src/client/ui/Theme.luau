@@ -54,6 +54,14 @@ Theme.Colors = {
 	Warning = Color3.fromRGB(255, 194, 71),
 	VIPGold = Color3.fromRGB(255, 205, 60),
 	Locked = Color3.fromRGB(90, 98, 118),
+
+	-- CARTOON: the signature thick "sticker" outline color (near-black navy)
+	-- and the bright button greens/reds used in the mockups.
+	Outline = Color3.fromRGB(9, 12, 26),
+	BuyGreen = Color3.fromRGB(96, 214, 78),
+	BuyGreenDeep = Color3.fromRGB(58, 168, 46),
+	CloseRed = Color3.fromRGB(232, 66, 66),
+	CloseRedDeep = Color3.fromRGB(178, 38, 38),
 }
 -- legacy aliases (older controllers reference these names)
 Theme.Colors.TextSecondary = Theme.Colors.TextSoft

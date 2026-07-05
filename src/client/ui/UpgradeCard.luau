@@ -69,18 +69,19 @@ function UpgradeCard.Create(props: {
 	local visual = UpgradePresentation.Get(props.UpgradeId)
 	local accent = visual.Accent
 
+	-- CARTOON: accent-tinted card, thick dark outline + bright accent rim.
 	local card = Instance.new("Frame")
 	card.Name = props.UpgradeId .. "Card"
 	card.Size = UDim2.new(1, -4, 0, CARD_HEIGHT - 4)
 	card.Position = UDim2.fromOffset(2, 2)
-	card.BackgroundColor3 = Theme.Colors.Panel
-	card.BackgroundTransparency = 0.04
+	card.BackgroundColor3 = Theme.Colors.Panel:Lerp(accent, 0.22)
 	card.LayoutOrder = props.LayoutOrder
-	applyCorner(card, Theme.UpgradeLayout.CardRadius)
+	applyCorner(card, Theme.UpgradeLayout.CardRadius + 2)
 	card.Parent = props.Parent
 
-	local stroke = colorStroke(card, accent, 0.62)
-	Theme.ApplyGradient(card, 0.1)
+	local stroke = colorStroke(card, accent, 0.15, 2) -- bright accent rim
+	Components.Outline(card, 3) -- dark sticker border
+	Theme.ApplyGradient(card, 0.24) -- darken toward bottom
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, Theme.UpgradeLayout.CardPadding)
@@ -89,61 +90,46 @@ function UpgradeCard.Create(props: {
 	padding.PaddingRight = UDim.new(0, Theme.UpgradeLayout.CardPadding)
 	padding.Parent = card
 
-	-- icon box ----------------------------------------------------------------
-	local iconBox = Instance.new("Frame")
-	iconBox.Name = "IconBox"
-	iconBox.Size = UDim2.fromOffset(Theme.UpgradeLayout.IconSize, Theme.UpgradeLayout.IconSize)
-	iconBox.BackgroundColor3 = Theme.Colors.Well
-	iconBox.BackgroundTransparency = 0.15
-	applyCorner(iconBox, Theme.UpgradeLayout.IconRadius)
-	iconBox.Parent = card
-	colorStroke(iconBox, accent, 0.45)
+	-- icon chip (glossy accent chip -- mockup uses a hexagon; a hex frame
+	-- sprite in UIAssets would make this exact, otherwise it's a rounded chip)
+	local chip = Components.IconChip({
+		Emoji = visual.Emoji,
+		Color = accent,
+		Size = Theme.UpgradeLayout.IconSize,
+		IconId = UpgradePresentation.GetIconId(visual),
+		Parent = card,
+	})
+	chip.ZIndex = 4
 
-	local iconId = UpgradePresentation.GetIconId(visual)
-	if iconId then
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Size = UDim2.fromScale(0.62, 0.62)
-		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Image = iconId
-		image.Parent = iconBox
-	else
-		local glyph = Instance.new("TextLabel")
-		glyph.BackgroundTransparency = 1
-		glyph.Size = UDim2.fromScale(1, 1)
-		glyph.Font = Enum.Font.GothamBold
-		glyph.Text = visual.Emoji
-		glyph.TextSize = math.floor(Theme.UpgradeLayout.IconSize * 0.46)
-		glyph.Parent = iconBox
-	end
-
-	-- level badge -------------------------------------------------------------
+	-- level badge (accent-tinted pill, dark outline, white text) --------------
 	local levelBadge = Instance.new("TextLabel")
 	levelBadge.Name = "LevelBadge"
 	levelBadge.AnchorPoint = Vector2.new(1, 0)
 	levelBadge.Position = UDim2.new(1, 0, 0, 0)
-	levelBadge.Size = UDim2.fromOffset(88, 22)
-	levelBadge.BackgroundColor3 = Theme.Colors.Well
-	levelBadge.BackgroundTransparency = 0.2
+	levelBadge.Size = UDim2.fromOffset(90, 24)
+	levelBadge.BackgroundColor3 = Theme.Darken(accent, 0.35)
 	levelBadge.Font = Theme.FontBold
 	levelBadge.Text = "Lv 0/0"
 	levelBadge.TextSize = Theme.UpgradeLayout.BadgeTextSize
-	levelBadge.TextColor3 = Theme.Colors.TextSoft
-	applyCorner(levelBadge, 11) -- pill (badge is 22px tall); local applyCorner takes a NUMBER
+	levelBadge.TextColor3 = Color3.new(1, 1, 1)
+	levelBadge.TextStrokeColor3 = Theme.Colors.Outline
+	levelBadge.TextStrokeTransparency = 0.5
+	applyCorner(levelBadge, 12)
 	levelBadge.Parent = card
-	colorStroke(levelBadge, Theme.Colors.Slate, 0.55, 1)
+	Components.Outline(levelBadge, 2)
 
 	-- title + description -----------------------------------------------------
 	local textLeft = Theme.UpgradeLayout.IconSize + 12
 	local title = Components.Label({
 		Text = "Upgrade",
-		Size = UDim2.new(1, -(textLeft + 96), 0, 20),
+		Size = UDim2.new(1, -(textLeft + 96), 0, 22),
 		Position = UDim2.fromOffset(textLeft, 0),
-		TextSize = Theme.UpgradeLayout.TitleSize,
-		Color = Theme.Colors.TextBright,
+		TextSize = Theme.UpgradeLayout.TitleSize + 3,
+		Color = Color3.new(1, 1, 1),
 		Parent = card,
 	})
+	title.TextStrokeColor3 = Theme.Colors.Outline
+	title.TextStrokeTransparency = 0.5
 
 	local description = Components.Label({
 		Text = "",
@@ -193,15 +179,16 @@ function UpgradeCard.Create(props: {
 	levelBadge.ZIndex = 3
 	costLabel.ZIndex = 3
 
-	-- hover glow (transparent hit layer; buy button sits above)
+	-- hover: brighten the accent rim (card keeps its accent tint)
+	local baseTint = Theme.Colors.Panel:Lerp(accent, 0.22)
 	local function setHover(active: boolean)
 		if not Theme.AnimationsEnabled then
 			return
 		end
-		local targetTransparency = if active then 0.35 else 0.62
-		local targetBg = if active then Theme.Lighten(Theme.Colors.Panel, 0.04) else Theme.Colors.Panel
-		TweenService:Create(stroke, Theme.TweenFast, { Transparency = targetTransparency }):Play()
-		TweenService:Create(card, Theme.TweenFast, { BackgroundColor3 = targetBg }):Play()
+		TweenService:Create(stroke, Theme.TweenFast, { Transparency = if active then 0 else 0.15 }):Play()
+		TweenService:Create(card, Theme.TweenFast, {
+			BackgroundColor3 = if active then Theme.Lighten(baseTint, 0.06) else baseTint,
+		}):Play()
 	end
 
 	local hit = Instance.new("TextButton")
@@ -242,23 +229,24 @@ function UpgradeCard.Create(props: {
 			buyButton.BackgroundColor3 = Theme.Colors.Raised
 			buyButton.TextColor3 = Theme.Colors.TextFaint
 			buyButton.AutoButtonColor = false
-			card.BackgroundTransparency = 0.35
+			card.BackgroundTransparency = 0.4
 			stroke.Color = Theme.Colors.Slate
-			stroke.Transparency = 0.72
+			stroke.Transparency = 0.6
 		elseif data.Maxed then
 			buyButton.Text = "MAX"
 			buyButton.BackgroundColor3 = Theme.Colors.Raised
 			buyButton.TextColor3 = Theme.Colors.TextMuted
-			card.BackgroundTransparency = 0.04
+			card.BackgroundTransparency = 0
 			stroke.Color = cardAccent
+			stroke.Transparency = 0.15
 		else
+			-- affordable = green BUY (mockup); otherwise the card's accent
 			buyButton.Text = "BUY"
-			buyButton.BackgroundColor3 = cardAccent
-			buyButton.TextColor3 = if cardAccent == Theme.Colors.Gold
-				then Theme.Colors.TextOnGold
-				else Theme.Colors.TextOnAccent
-			card.BackgroundTransparency = 0.04
+			buyButton.BackgroundColor3 = data.Affordable and Theme.Colors.BuyGreen or cardAccent
+			buyButton.TextColor3 = Color3.new(1, 1, 1)
+			card.BackgroundTransparency = 0
 			stroke.Color = cardAccent
+			stroke.Transparency = 0.15
 			if not data.Affordable then
 				costLabel.TextColor3 = Theme.Colors.DangerBright
 			end

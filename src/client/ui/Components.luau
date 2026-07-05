@@ -42,6 +42,62 @@ local function colorStroke(instance: Instance, color: Color3, transparency: numb
 	return stroke
 end
 
+-- CARTOON signature: a thick dark "sticker" outline with rounded joins.
+-- This is the single biggest lever toward the target mockup look.
+local function outline(instance: Instance, thickness: number?): UIStroke
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Theme.Colors.Outline
+	stroke.Transparency = 0
+	stroke.Thickness = thickness or 3
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Parent = instance
+	return stroke
+end
+Components.Outline = outline
+
+-- Glossy top sheen: a soft white highlight blob across the upper portion of a
+-- rounded element, giving the "lit-from-above candy" look. Parent must clip
+-- (or be rounded enough that the sheen's own rounding reads as a highlight).
+local function addSheen(target: GuiObject, heightScale: number?)
+	if Theme.LowGraphics then
+		return
+	end
+	local sheen = Instance.new("Frame")
+	sheen.Name = "Sheen"
+	sheen.BackgroundColor3 = Color3.new(1, 1, 1)
+	sheen.BackgroundTransparency = 0.72
+	sheen.BorderSizePixel = 0
+	sheen.AnchorPoint = Vector2.new(0.5, 0)
+	sheen.Position = UDim2.new(0.5, 0, 0, 3)
+	sheen.Size = UDim2.new(1, -10, heightScale or 0.42, 0)
+	sheen.ZIndex = (target.ZIndex or 1) + 1
+	sheen.Active = false
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = sheen
+	-- fade the sheen out toward its bottom so it reads as a soft highlight
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	grad.Parent = sheen
+	sheen.Parent = target
+end
+Components.AddSheen = addSheen
+
+-- Full glossy button/chip treatment: darken-toward-bottom gradient + top
+-- sheen + thick dark outline. Returns nothing; mutates `target`.
+local function makeGlossy(target: GuiObject, outlineThickness: number?)
+	Theme.ApplyGradient(target, 0.18) -- multiplier gradient darkens the bottom
+	target.ClipsDescendants = true
+	addSheen(target)
+	outline(target, outlineThickness)
+end
+Components.MakeGlossy = makeGlossy
+
 local function popTween(target: Instance, fromScale: number)
 	if not Theme.AnimationsEnabled then
 		return
@@ -119,14 +175,16 @@ function Components.IconChip(props: {
 	IconId: string?,
 	Parent: Instance?,
 }): Frame
+	-- CARTOON: vibrant accent fill, thick dark outline, glossy sheen. (The
+	-- mockup uses a HEXAGON frame here -- a true hex needs an image sprite, so
+	-- this stays a rounded square until UIAssets provides a hex frame id.)
 	local size = props.Size or 40
 	local chip = Instance.new("Frame")
 	chip.Name = "IconChip"
 	chip.Size = UDim2.fromOffset(size, size)
 	chip.BackgroundColor3 = props.Color
-	chip.BackgroundTransparency = 0.86 -- ≈ color33..14 tint from the design
-	applyCorner(chip, UDim.new(0, math.floor(size * 0.32)))
-	colorStroke(chip, props.Color, 0.67)
+	chip.BackgroundTransparency = 0
+	applyCorner(chip, UDim.new(0, math.floor(size * 0.3)))
 	chip.Parent = props.Parent
 	chip.ZIndex = 2
 
@@ -134,10 +192,11 @@ function Components.IconChip(props: {
 	if iconId then
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
-		image.Size = UDim2.fromScale(0.62, 0.62)
+		image.Size = UDim2.fromScale(0.66, 0.66)
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = UDim2.fromScale(0.5, 0.5)
 		image.Image = iconId
+		image.ZIndex = chip.ZIndex + 2
 		image.Parent = chip
 	else
 		local glyph = Instance.new("TextLabel")
@@ -145,9 +204,11 @@ function Components.IconChip(props: {
 		glyph.Size = UDim2.fromScale(1, 1)
 		glyph.Font = Enum.Font.GothamBold
 		glyph.Text = props.Emoji
-		glyph.TextSize = math.floor(size * 0.5)
+		glyph.TextSize = math.floor(size * 0.52)
+		glyph.ZIndex = chip.ZIndex + 2
 		glyph.Parent = chip
 	end
+	makeGlossy(chip, math.max(2, math.floor(size * 0.06)))
 	passThroughInput(chip)
 	return chip
 end
@@ -199,26 +260,14 @@ function Components.Button(props: {
 }): TextButton
 	local variant = props.Variant
 	local bg: Color3
-	local textColor = Theme.Colors.TextOnAccent
-	if not props.Color then
-		if variant == "gold" then
-			bg = Theme.Colors.Gold
-			textColor = Theme.Colors.TextOnGold
-		elseif variant == "ghost" then
-			bg = Theme.Colors.Raised
-			textColor = Theme.Colors.TextSoft
-		else
-			bg = Theme.Colors.Accent
-			textColor = Theme.Colors.TextOnAccent
-		end
+	if props.Color then
+		bg = props.Color
+	elseif variant == "gold" then
+		bg = Theme.Colors.Gold
+	elseif variant == "ghost" then
+		bg = Theme.Colors.Raised
 	else
-		-- pick readable text for the given color automatically
-		bg = props.Color :: Color3
-		local _, _, v = bg:ToHSV()
-		textColor = v > 0.6 and Theme.Colors.TextOnAccent or Theme.Colors.TextPrimary
-		if bg == Theme.Colors.Gold or bg == Theme.Colors.GoldDeep or bg == Theme.Colors.Coins then
-			textColor = Theme.Colors.TextOnGold
-		end
+		bg = Theme.Colors.Accent
 	end
 
 	local button = Instance.new("TextButton")
@@ -228,14 +277,44 @@ function Components.Button(props: {
 	button.Font = Theme.Font
 	button.Text = props.Text
 	button.TextSize = props.TextSize or Theme.TextSizes.Body
-	button.TextColor3 = textColor
+	-- CARTOON: white text with a dark stroke on every button (the mockup look),
+	-- overriding the per-color choice above for consistency + readability.
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.TextStrokeColor3 = Theme.Colors.Outline
+	button.TextStrokeTransparency = 0.35
 	button.AutoButtonColor = false
+	button.ClipsDescendants = true
 	applyCorner(button, Theme.CornerRadiusSmall)
 	button.Parent = props.Parent
-	Theme.ApplyGradient(button, 0.18)
-	if variant == "ghost" then
-		hairline(button)
-	end
+	Theme.ApplyGradient(button, 0.2) -- darken toward bottom (lit-from-above)
+	outline(button, variant == "ghost" and 2 or 3)
+
+	-- top rim highlight (thin, sits in the top padding -- never over the label)
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.AnchorPoint = Vector2.new(0.5, 0)
+	rim.Position = UDim2.new(0.5, 0, 0, 4)
+	rim.Size = UDim2.new(1, -16, 0, 3)
+	rim.BackgroundColor3 = Color3.new(1, 1, 1)
+	rim.BackgroundTransparency = 0.45
+	rim.BorderSizePixel = 0
+	rim.ZIndex = button.ZIndex + 1
+	rim.Active = false
+	applyCorner(rim, UDim.new(1, 0))
+	rim.Parent = button
+
+	-- bottom bevel (darker strip, sits in the bottom padding)
+	local bevel = Instance.new("Frame")
+	bevel.Name = "Bevel"
+	bevel.AnchorPoint = Vector2.new(0.5, 1)
+	bevel.Position = UDim2.new(0.5, 0, 1, 0)
+	bevel.Size = UDim2.new(1, 0, 0, 5)
+	bevel.BackgroundColor3 = Theme.Darken(bg, 0.28)
+	bevel.BackgroundTransparency = 0.15
+	bevel.BorderSizePixel = 0
+	bevel.ZIndex = button.ZIndex + 1
+	bevel.Active = false
+	bevel.Parent = button
 
 	button.MouseEnter:Connect(function()
 		if Theme.AnimationsEnabled then
@@ -633,9 +712,10 @@ function Components.Panel(props: {
 	panel.ClipsDescendants = true
 	panel.Parent = props.Parent
 
-	hairline(panel, modal.OuterStrokeTransparency)
-	local glowStroke = colorStroke(panel, accent, modal.GlowStrokeTransparency, 2)
+	-- CARTOON: thick dark sticker outline + a bright accent rim just inside it.
+	local glowStroke = colorStroke(panel, accent, 0.3, 2)
 	glowStroke.Name = "GlowStroke"
+	outline(panel, 4)
 	Theme.ApplyPanelGradient(panel)
 
 	local sizeConstraint = Instance.new("UISizeConstraint")
@@ -671,14 +751,16 @@ function Components.Panel(props: {
 	})
 	chip.Position = UDim2.fromOffset(modal.Padding, 16)
 
-	Components.Label({
+	local titleLabel = Components.Label({
 		Text = props.Title,
-		Size = UDim2.new(1, -160, 0, 28),
-		Position = UDim2.fromOffset(modal.Padding + 58, 14),
-		TextSize = Theme.TextSizes.Title + 2,
-		Color = Theme.Colors.TextBright,
+		Size = UDim2.new(1, -160, 0, 30),
+		Position = UDim2.fromOffset(modal.Padding + 58, 12),
+		TextSize = Theme.TextSizes.Title + 6, -- big chunky headline
+		Color = Color3.new(1, 1, 1),
 		Parent = header,
 	})
+	titleLabel.TextStrokeColor3 = Theme.Colors.Outline
+	titleLabel.TextStrokeTransparency = 0.25
 	if props.Subtitle then
 		Components.Label({
 			Text = props.Subtitle,
@@ -691,48 +773,61 @@ function Components.Panel(props: {
 		})
 	end
 
+	-- CARTOON: chunky red glossy close button.
 	local closeButton = Instance.new("TextButton")
 	closeButton.Name = "CloseButton"
 	closeButton.AnchorPoint = Vector2.new(1, 0)
-	closeButton.Position = UDim2.new(1, -modal.Padding, 0, 16)
-	closeButton.Size = UDim2.fromOffset(38, 38)
-	closeButton.BackgroundColor3 = Theme.Colors.Raised
-	closeButton.BackgroundTransparency = 0.08
+	closeButton.Position = UDim2.new(1, -modal.Padding, 0, 14)
+	closeButton.Size = UDim2.fromOffset(42, 42)
+	closeButton.BackgroundColor3 = Theme.Colors.CloseRed
 	closeButton.Font = Theme.FontBold
-	closeButton.Text = "X"
-	closeButton.TextSize = 18
-	closeButton.TextColor3 = Theme.Colors.TextBright
+	closeButton.Text = "✕"
+	closeButton.TextSize = 20
+	closeButton.TextColor3 = Color3.new(1, 1, 1)
+	closeButton.TextStrokeColor3 = Theme.Colors.Outline
+	closeButton.TextStrokeTransparency = 0.4
 	closeButton.AutoButtonColor = false
+	closeButton.ClipsDescendants = true
 	closeButton.ZIndex = 10
-	applyCorner(closeButton, UDim.new(0, 12))
-	hairline(closeButton, 0.75)
+	applyCorner(closeButton, UDim.new(0, 13))
 	closeButton.Parent = header
+	Theme.ApplyGradient(closeButton, 0.22)
+	outline(closeButton, 3)
+	local closeRim = Instance.new("Frame")
+	closeRim.AnchorPoint = Vector2.new(0.5, 0)
+	closeRim.Position = UDim2.new(0.5, 0, 0, 4)
+	closeRim.Size = UDim2.new(1, -14, 0, 3)
+	closeRim.BackgroundColor3 = Color3.new(1, 1, 1)
+	closeRim.BackgroundTransparency = 0.5
+	closeRim.BorderSizePixel = 0
+	closeRim.ZIndex = 11
+	closeRim.Active = false
+	applyCorner(closeRim, UDim.new(1, 0))
+	closeRim.Parent = closeButton
 
 	local closeIconId = Components.ResolveIconId((UIAssets.Misc :: any).Close)
 	if closeIconId then
 		closeButton.Text = ""
 		local closeImg = Instance.new("ImageLabel")
 		closeImg.BackgroundTransparency = 1
-		closeImg.Size = UDim2.fromScale(0.45, 0.45)
+		closeImg.Size = UDim2.fromScale(0.5, 0.5)
 		closeImg.AnchorPoint = Vector2.new(0.5, 0.5)
 		closeImg.Position = UDim2.fromScale(0.5, 0.5)
 		closeImg.Image = closeIconId
-		closeImg.ZIndex = 11
+		closeImg.ZIndex = 12
 		closeImg.Parent = closeButton
 	end
 
 	closeButton.MouseEnter:Connect(function()
 		if Theme.AnimationsEnabled then
 			TweenService:Create(closeButton, Theme.TweenFast, {
-				BackgroundColor3 = Theme.Lighten(Theme.Colors.Raised, 0.1),
-				TextColor3 = Color3.new(1, 1, 1),
+				BackgroundColor3 = Theme.Lighten(Theme.Colors.CloseRed, 0.12),
 			}):Play()
 		end
 	end)
 	closeButton.MouseLeave:Connect(function()
 		TweenService:Create(closeButton, Theme.TweenFast, {
-			BackgroundColor3 = Theme.Colors.Raised,
-			TextColor3 = Theme.Colors.TextBright,
+			BackgroundColor3 = Theme.Colors.CloseRed,
 		}):Play()
 	end)
 	if props.OnClose then
