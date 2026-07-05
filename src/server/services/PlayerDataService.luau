@@ -64,6 +64,9 @@ local function makeTemplate()
 
 		Companions = {},
 		EquippedCompanions = {},
+		DiscoveredPets = {}, -- CompanionIds ever hatched (odds screen silhouettes)
+		FCPasses = {}, -- passes bought with Forge Coins (honored w/ real gamepasses)
+		EquippedTitle = "", -- chosen rank title to show ("" = auto = highest earned)
 
 		Quests = {
 			Active = {

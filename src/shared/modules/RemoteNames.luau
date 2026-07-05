@@ -39,6 +39,7 @@ local RemoteNames: { [string]: { [string]: RemoteDef } } = {
 	},
 	Monetization = {
 		PromptGamePass = { Name = "PromptGamePass", Kind = "Event", Direction = "C2S" }, -- (passKey)
+		BuyPassWithFC = { Name = "BuyPassWithFC", Kind = "Event", Direction = "C2S" }, -- (passKey) -- pay with Forge Coins
 		PromptProduct = { Name = "PromptProduct", Kind = "Event", Direction = "C2S" }, -- (productKey, giftRecipientUserId?)
 		PurchaseGranted = { Name = "PurchaseGranted", Kind = "Event", Direction = "S2C" }, -- (productKey)
 		PassesUpdated = { Name = "PassesUpdated", Kind = "Event", Direction = "S2C" }, -- (ownedPassKeys)

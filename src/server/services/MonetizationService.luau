@@ -47,11 +47,47 @@ end
 
 local function refreshPasses(player: Player)
 	local owned = {}
+	local profile = Services.PlayerDataService:Get(player)
+	local fcPasses = (profile and profile.FCPasses) or {}
 	for key, def in MonetizationConfig.GamePasses do
-		owned[key] = checkPass(player.UserId, def.PassId)
+		-- owned if the real Roblox gamepass is held OR it was bought with FC
+		owned[key] = checkPass(player.UserId, def.PassId) or fcPasses[key] == true
 	end
 	passCache[player.UserId] = owned
 	passesUpdatedRemote:FireClient(player, owned)
+end
+
+-- Buy a pass with Forge Coins (FC). Grants an equivalent profile flag that
+-- GetOwnedPasses honors -- Robux gamepass OR FC both unlock the pass.
+local function buyPassWithFC(player: Player, passKey: any)
+	if type(passKey) ~= "string" or not limiter:Allow(player.UserId, "Generic") then
+		return
+	end
+	local def = MonetizationConfig.GamePasses[passKey]
+	if not def or not def.FCPrice then
+		Services.NotifyService:Notify(player, "error", "That pass can't be bought with FC.")
+		return
+	end
+	if MonetizationService:GetOwnedPasses(player)[passKey] then
+		Services.NotifyService:Notify(player, "info", "You already own that pass.")
+		return
+	end
+	local profile = Services.PlayerDataService:Get(player)
+	if not profile then
+		return
+	end
+	local price = def.FCPrice
+	if (profile.Gems or 0) < price then
+		Services.NotifyService:Notify(player, "error", `Not enough FC (need {price}).`)
+		return
+	end
+	Services.PlayerDataService:Update(player, function(p)
+		p.Gems = math.max(0, (p.Gems or 0) - price)
+		p.FCPasses = p.FCPasses or {}
+		p.FCPasses[passKey] = true
+	end, { "Gems", "FCPasses" })
+	refreshPasses(player)
+	Services.NotifyService:Notify(player, "reward", `Unlocked {def.DisplayName} with FC!`)
 end
 
 function MonetizationService:GetOwnedPasses(player: Player): { [string]: boolean }
@@ -222,6 +258,7 @@ function MonetizationService:Start()
 	MarketplaceService.ProcessReceipt = processReceipt
 
 	Remotes.GetEvent("Monetization", "PromptGamePass").OnServerEvent:Connect(promptGamePass)
+	Remotes.GetEvent("Monetization", "BuyPassWithFC").OnServerEvent:Connect(buyPassWithFC)
 	Remotes.GetEvent("Monetization", "PromptProduct").OnServerEvent:Connect(promptProduct)
 
 	Services.PlayerDataService.ProfileLoaded:Connect(function(player)

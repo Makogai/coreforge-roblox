@@ -24,6 +24,7 @@ export type GamePassDef = {
 	Description: string,
 	PassId: number, -- ██ PLACEHOLDER: real GamePass id ██
 	Icon: string,
+	FCPrice: number?, -- Forge Coin price (buy with Robux OR FC). nil = FC not offered.
 }
 
 export type ProductDef = {
@@ -80,6 +81,21 @@ local GamePasses: { [string]: GamePassDef } = {
 		PassId = 0, Icon = "rbxassetid://0", -- ██ INSERT GAMEPASS ID ██
 	},
 }
+
+-- Forge Coin price per pass (buy with Robux OR FC). Tune freely; matches the
+-- shop mockup. Set to nil to hide the FC option for a pass.
+local PassFCPrices: { [string]: number } = {
+	VIP = 799,
+	AutoSell = 499,
+	DoubleEnergy = 299,
+	DoubleCoins = 299,
+	ExtraCompanionSlots = 399,
+	FastHatch = 349,
+	TripleHatch = 449,
+}
+for key, def in GamePasses do
+	def.FCPrice = PassFCPrices[key]
+end
 
 local Products: { [string]: ProductDef } = {
 	-- Coin packs -------------------------------------------------------------

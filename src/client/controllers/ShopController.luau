@@ -36,6 +36,14 @@ local ITEM_TAGS: { [string]: { Text: string, Color: Color3 } } = {
 	Coins_Large = { Text = "BEST VALUE", Color = Theme.Colors.Purple },
 }
 
+-- ██ PASTE PREMIUM CARD ART HERE (optional) ██ keyed by item key OR by tab id
+-- (tab = fallback for every card in that tab). A transparent/opaque PNG that
+-- fills the card behind the content. Empty = the code accent card.
+local CARD_IMAGES: { [string]: string } = {
+	-- VIP = "rbxassetid://0",
+	-- Gamepasses = "rbxassetid://0",
+}
+
 type ShopItem = {
 	Key: string,
 	Name: string,
@@ -45,6 +53,7 @@ type ShopItem = {
 	Configured: boolean,
 	Owned: boolean,
 	IsPass: boolean,
+	FCPrice: number?,
 }
 
 local function itemsForTab(tab: string): { ShopItem }
@@ -60,11 +69,22 @@ local function itemsForTab(tab: string): { ShopItem }
 	end
 
 	if tab == "Gamepasses" then
+		-- per-pass accent so the grid is colorful (not a wall of gold)
+		local passAccents: { [string]: Color3 } = {
+			ExtraCompanionSlots = Theme.Colors.Blue,
+			DoubleCoins = Theme.Colors.Success,
+			DoubleEnergy = Theme.Colors.Success,
+			AutoSell = Theme.Colors.Blue,
+			FastHatch = Theme.Colors.Purple,
+			TripleHatch = Theme.Colors.Purple,
+			VIP = Theme.Colors.Gold,
+		}
 		for key, def in MonetizationConfig.GamePasses do
 			table.insert(items, {
 				Key = key, Name = def.DisplayName, Desc = def.Description,
-				Emoji = "🎖️", Accent = Theme.Colors.Gold,
+				Emoji = "🎖️", Accent = passAccents[key] or Theme.Colors.Gold,
 				Configured = def.PassId ~= 0, Owned = owned[key] == true, IsPass = true,
+				FCPrice = def.FCPrice,
 			})
 		end
 	elseif tab == "Boosts" then
@@ -107,94 +127,170 @@ local function buyItem(item: ShopItem)
 	end
 end
 
+local function buyPassWithFC(item: ShopItem)
+	Remotes.GetEvent("Monetization", "BuyPassWithFC"):FireServer(item.Key)
+end
+
 -- Product card (design: centered icon chip, name, desc, full-width price
 -- button, floating tag badge).
 local function buildCard(parent: Instance, order: number, item: ShopItem)
+	local accent = item.Accent
+	-- CANDY: accent-dominant body, thick outline, accent rim (premium look)
 	local card = Instance.new("Frame")
 	card.Name = item.Key
-	card.BackgroundColor3 = Theme.Colors.Panel
-	card.BackgroundTransparency = 0.04
+	card.BackgroundColor3 = accent:Lerp(Theme.Colors.PanelDeep, 0.42)
+	card.BackgroundTransparency = 0
 	card.LayoutOrder = order
 	card.ClipsDescendants = false
 	Components.ApplyCorner(card, UDim.new(0, 16))
-	Components.Hairline(card, 0.9)
+	Components.ColorStroke(card, accent, 0.12, 2)
+	Components.Outline(card, 3)
+	Theme.ApplyGradient(card, 0.16)
 	card.Parent = parent
 
+	-- pasteable premium card art (per item, else per tab). Rounds itself so we
+	-- don't need to clip the card (which would cut off the top tag ribbon).
+	local imgId = CARD_IMAGES[item.Key] or CARD_IMAGES[activeTab]
+	if imgId and imgId ~= "" and imgId ~= "rbxassetid://0" then
+		local art = Instance.new("ImageLabel")
+		art.Name = "CardArt"
+		art.BackgroundTransparency = 1
+		art.Size = UDim2.fromScale(1, 1)
+		art.ScaleType = Enum.ScaleType.Crop
+		art.Image = imgId
+		art.ZIndex = 0
+		Components.ApplyCorner(art, UDim.new(0, 16))
+		art.Parent = card
+	end
+
+	-- top tag ribbon: sits at the very top, only ~2px above the card edge so the
+	-- GridList's 6px top padding keeps it from clipping on the first row.
 	local tag = ITEM_TAGS[item.Key]
 	if tag then
 		local badge = Instance.new("TextLabel")
-		badge.AnchorPoint = Vector2.new(0.5, 0.5)
-		badge.Position = UDim2.new(0.5, 0, 0, 0)
-		badge.Size = UDim2.fromOffset(0, 18)
+		badge.AnchorPoint = Vector2.new(0.5, 0)
+		badge.Position = UDim2.new(0.5, 0, 0, -2)
+		badge.Size = UDim2.fromOffset(0, 20)
 		badge.AutomaticSize = Enum.AutomaticSize.X
 		badge.BackgroundColor3 = tag.Color
 		badge.Font = Theme.FontBold
-		badge.Text = " " .. tag.Text .. " "
-		badge.TextSize = 9
-		badge.TextColor3 = Theme.Colors.PanelDeep
-		badge.ZIndex = 3
+		badge.Text = "  " .. tag.Text .. "  "
+		badge.TextSize = 11
+		badge.TextColor3 = Color3.new(1, 1, 1)
+		badge.TextStrokeColor3 = Theme.Colors.Outline
+		badge.TextStrokeTransparency = 0.4
+		badge.ZIndex = 5
 		Components.ApplyCorner(badge, UDim.new(1, 0))
+		Components.Outline(badge, 2)
 		badge.Parent = card
 	end
 
 	local chip = Components.IconChip({
 		Emoji = item.Emoji,
-		Color = item.Accent,
+		Color = accent,
 		Size = 46,
 		Parent = card,
 	})
 	chip.AnchorPoint = Vector2.new(0.5, 0)
-	chip.Position = UDim2.new(0.5, 0, 0, 16)
+	chip.Position = UDim2.new(0.5, 0, 0, 20)
+	chip.ZIndex = 3
 
+	-- bigger, bold, outlined title
 	local name = Components.Label({
 		Text = item.Name,
-		Size = UDim2.new(1, -16, 0, 18),
-		Position = UDim2.fromOffset(8, 70),
-		TextSize = 13,
-		Color = Theme.Colors.TextBright,
+		Size = UDim2.new(1, -12, 0, 22),
+		Position = UDim2.fromOffset(6, 72),
+		TextSize = 16,
+		Color = Color3.new(1, 1, 1),
 		XAlign = Enum.TextXAlignment.Center,
 		Parent = card,
 	})
 	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.TextStrokeColor3 = Theme.Colors.Outline
+	name.TextStrokeTransparency = 0.4
+	name.ZIndex = 3
 
 	local desc = Components.Label({
 		Text = item.Desc,
 		Size = UDim2.new(1, -20, 0, 30),
-		Position = UDim2.fromOffset(10, 90),
+		Position = UDim2.fromOffset(10, 96),
 		TextSize = 10,
 		Bold = false,
-		Color = Theme.Colors.TextMuted,
+		Color = Theme.Colors.TextPrimary,
 		XAlign = Enum.TextXAlignment.Center,
 		Parent = card,
 	})
 	desc.TextTruncate = Enum.TextTruncate.AtEnd
+	desc.ZIndex = 3
 
-	local buttonText: string
-	local buttonColor: Color3
+	-- ownership short-circuits everything to a single OWNED button
 	if item.Owned then
-		buttonText = "OWNED"
-		buttonColor = Theme.Colors.Raised
-	elseif not item.Configured then
-		buttonText = "COMING SOON"
-		buttonColor = Theme.Colors.Raised
-	else
-		buttonText = "BUY"
-		buttonColor = Theme.Colors.Accent
+		local owned = Components.Button({
+			Text = "OWNED",
+			Size = UDim2.new(1, -20, 0, 30),
+			Position = UDim2.new(0, 10, 1, -38),
+			Color = Theme.Colors.Raised,
+			TextSize = 12,
+			Parent = card,
+		})
+		owned.TextColor3 = Theme.Colors.TextMuted
+		owned.ZIndex = 3
+		return
 	end
+
+	-- passes get TWO buy options: Robux (real gamepass) + FC (Forge Coins);
+	-- everything else keeps one Robux button.
+	local hasFC = item.IsPass and item.FCPrice ~= nil
+	if hasFC then
+		local robux = Components.Button({
+			Text = item.Configured and "Robux" or "SOON",
+			Size = UDim2.new(0.5, -13, 0, 30),
+			Position = UDim2.new(0, 10, 1, -38),
+			Color = item.Configured and Theme.Colors.Blue or Theme.Colors.Raised,
+			TextSize = 12,
+			Parent = card,
+			OnClick = function()
+				if item.Configured then
+					buyItem(item)
+				end
+			end,
+		})
+		robux.ZIndex = 3
+		if not item.Configured then
+			robux.TextColor3 = Theme.Colors.TextMuted
+		end
+		local fc = Components.Button({
+			Text = `{item.FCPrice} FC`,
+			Size = UDim2.new(0.5, -13, 0, 30),
+			Position = UDim2.new(0.5, 3, 1, -38),
+			Color = Theme.Colors.Gold,
+			TextSize = 12,
+			Parent = card,
+			OnClick = function()
+				buyPassWithFC(item)
+			end,
+		})
+		fc.ZIndex = 3
+		return
+	end
+
+	-- single button (products / passes without an FC price)
+	local buttonText = if item.Configured then "BUY" else "COMING SOON"
 	local buy = Components.Button({
 		Text = buttonText,
 		Size = UDim2.new(1, -20, 0, 30),
-		Position = UDim2.new(0, 10, 1, -40),
-		Color = buttonColor,
+		Position = UDim2.new(0, 10, 1, -38),
+		Color = item.Configured and Theme.Colors.BuyGreen or Theme.Colors.Raised,
 		TextSize = 12,
 		Parent = card,
 		OnClick = function()
-			if item.Configured and not item.Owned then
+			if item.Configured then
 				buyItem(item)
 			end
 		end,
 	})
-	if item.Owned or not item.Configured then
+	buy.ZIndex = 3
+	if not item.Configured then
 		buy.TextColor3 = Theme.Colors.TextMuted
 	end
 end
