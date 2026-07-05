@@ -53,12 +53,14 @@ function PickaxeCard.Create(props: {
 	card.Name = props.PickaxeId .. "Card"
 	card.Size = UDim2.new(1, -4, 0, Theme.UpgradeLayout.CardHeight - 4)
 	card.Position = UDim2.fromOffset(2, 2)
-	card.BackgroundColor3 = Theme.Colors.Panel
-	card.BackgroundTransparency = 0.04
+	card.BackgroundColor3 = accent:Lerp(Theme.Colors.PanelDeep, 0.42) -- vibrant accent body
+	card.BackgroundTransparency = 0
 	card.LayoutOrder = props.LayoutOrder
-	Components.ApplyCorner(card, UDim.new(0, Theme.UpgradeLayout.CardRadius))
+	Components.ApplyCorner(card, UDim.new(0, Theme.UpgradeLayout.CardRadius + 2))
+	Theme.ApplyGradient(card, 0.16)
 	card.Parent = props.Parent
-	local stroke = Components.ColorStroke(card, accent, 0.62)
+	local stroke = Components.ColorStroke(card, accent, 0.12, 2)
+	Components.Outline(card, 3) -- dark sticker border
 
 	local padding = Instance.new("UIPadding")
 	local pad = Theme.UpgradeLayout.CardPadding

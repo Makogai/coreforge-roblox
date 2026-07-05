@@ -14,17 +14,17 @@ Theme.Colors = {
 	-- surfaces -- CARTOON PASS: brighter, more saturated indigo instead of the
 	-- old near-black "enterprise" navy, so panels read colorful/friendly while
 	-- keeping enough depth for light text. (Backdrop stays dark = modal dim.)
-	-- CANDY-BLUE PASS: vibrant royal-blue surfaces (toward the UI-kit look)
-	-- instead of dark indigo, while staying dark enough that white/light text
-	-- still reads. (Backdrop/Background stay dark = modal dim + trough contrast.)
+	-- CANDY-BLUE PASS: the COLOR lives in the content (accent cards, buttons,
+	-- header banner), NOT the body. The modal body is a DEEP navy so vibrant
+	-- cards pop against it -- making the body itself bright read as "all blue".
 	Navy = Color3.fromRGB(14, 18, 38),
 	Backdrop = Color3.fromRGB(6, 8, 22), -- panel overlay dim (kept dark)
-	Background = Color3.fromRGB(16, 26, 54), -- progress troughs / wells (dark for contrast)
-	Panel = Color3.fromRGB(38, 70, 140), -- cards / modal bodies (vibrant blue)
-	Panel2 = Color3.fromRGB(52, 92, 172), -- gradient tops / brighter blue
-	PanelDeep = Color3.fromRGB(28, 52, 110), -- gradient bottoms
-	Well = Color3.fromRGB(24, 42, 90), -- inset areas
-	Raised = Color3.fromRGB(66, 106, 178), -- neutral buttons/tracks
+	Background = Color3.fromRGB(14, 24, 52), -- progress troughs / wells (dark for contrast)
+	Panel = Color3.fromRGB(36, 74, 146), -- header banner / brighter blue base
+	Panel2 = Color3.fromRGB(22, 46, 96), -- MODAL BODY: deep navy (cards pop on it)
+	PanelDeep = Color3.fromRGB(15, 32, 70), -- darkest navy: gradient bottoms + card-tint target
+	Well = Color3.fromRGB(18, 36, 78), -- inset areas
+	Raised = Color3.fromRGB(52, 90, 158), -- neutral buttons/tracks
 
 	-- text (muted tiers brightened so they read on the vibrant blue surfaces)
 	TextPrimary = Color3.fromRGB(236, 242, 252),

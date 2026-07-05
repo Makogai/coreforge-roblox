@@ -129,16 +129,19 @@ function ModalComponents.ModalWindow(props: {
 	closeButton.Name = "CloseButton"
 	closeButton.AnchorPoint = Vector2.new(1, 0.5)
 	closeButton.Position = UDim2.new(1, -12, 0.5, 0)
-	closeButton.Size = UDim2.fromOffset(34, 34)
-	closeButton.BackgroundColor3 = Theme.Colors.Raised
+	closeButton.Size = UDim2.fromOffset(36, 36)
+	closeButton.BackgroundColor3 = Theme.Colors.CloseRed
 	closeButton.Font = Theme.FontBold
 	closeButton.Text = "X"
-	closeButton.TextSize = 16
-	closeButton.TextColor3 = Theme.Colors.TextBright
+	closeButton.TextSize = 20
+	closeButton.TextColor3 = Color3.new(1, 1, 1)
+	closeButton.TextStrokeColor3 = Theme.Colors.Outline
+	closeButton.TextStrokeTransparency = 0.4
 	closeButton.AutoButtonColor = false
 	closeButton.ZIndex = 6
-	applyCorner(closeButton, UDim.new(0, 10))
-	hairline(closeButton, 0.8)
+	applyCorner(closeButton, UDim.new(0, 11))
+	Theme.ApplyGradient(closeButton, 0.22)
+	Components.Outline(closeButton, 3) -- CANDY: red glossy close (mockup)
 	closeButton.Parent = banner
 	if props.OnClose then
 		closeButton.Activated:Connect(props.OnClose)
@@ -463,45 +466,52 @@ function ModalComponents.ProductCard(props: {
 	Parent: Instance,
 	OnBuy: () -> (),
 }): Frame
+	-- CANDY: the card body IS the category accent (the color the mockup shows),
+	-- darkened toward navy for depth. No ApplyNineSlice fallback -- it reset the
+	-- body to plain Panel blue, which is exactly why every card read as blue.
+	local accent = props.Accent or Theme.Colors.Gold
+	local enabled = props.ButtonEnabled ~= false
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -4, 0, 100)
-	card.BackgroundColor3 = Theme.Colors.Panel
-	card.BackgroundTransparency = 0.04
+	card.BackgroundColor3 = accent:Lerp(Theme.Colors.PanelDeep, 0.42) -- vibrant accent body
+	card.BackgroundTransparency = 0
 	card.LayoutOrder = props.LayoutOrder or 0
-	applyCorner(card, UDim.new(0, 14))
-	colorStroke(card, props.Accent or Theme.Colors.Gold, 0.6)
-	Theme.ApplyGradient(card, 0.1)
+	applyCorner(card, UDim.new(0, 16))
+	colorStroke(card, accent, 0.12, 2) -- bright accent rim
+	Components.Outline(card, 3) -- dark sticker border
+	Theme.ApplyGradient(card, 0.18) -- gloss toward bottom
 	card.Parent = props.Parent
-	AssetUtil.ApplyNineSlice(card, UIAssets.Frames.ProductCard, Theme.Colors.Panel, SLICE)
 
 	Components.Label({
 		Text = props.Title,
-		Size = UDim2.new(1, -130, 0, 22),
+		Size = UDim2.new(1, -140, 0, 22),
 		Position = UDim2.fromOffset(14, 12),
 		TextSize = Theme.TextSizes.Body,
 		Color = Theme.Colors.TextBright,
 		Parent = card,
 	})
 	if props.Subtitle then
-		Components.Label({
+		local sub = Components.Label({
 			Text = props.Subtitle,
-			Size = UDim2.new(1, -130, 0, 40),
+			Size = UDim2.new(1, -140, 0, 40),
 			Position = UDim2.fromOffset(14, 34),
 			TextSize = Theme.TextSizes.Small,
 			Bold = false,
-			Color = Theme.Colors.TextMuted,
+			Color = Theme.Colors.TextPrimary,
 			Parent = card,
 		})
+		sub.TextTransparency = 0.1
 	end
 
-	UIButtonStyles.Create({
+	-- enabled = green BUY; disabled ("Coming Soon") = the card's own accent
+	Components.Button({
 		Text = props.ButtonText,
-		Size = UDim2.fromOffset(110, 38),
-		Position = UDim2.new(1, -124, 0.5, -19),
-		Style = "GoldAction",
+		Size = UDim2.fromOffset(120, 40),
+		Position = UDim2.new(1, -134, 0.5, -20),
+		Color = enabled and Theme.Colors.BuyGreen or Theme.Darken(accent, 0.12),
 		TextSize = Theme.TextSizes.Small,
 		Parent = card,
-		OnClick = if props.ButtonEnabled ~= false then props.OnBuy else nil,
+		OnClick = if enabled then props.OnBuy else nil,
 	})
 
 	return card

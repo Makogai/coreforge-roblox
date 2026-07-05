@@ -70,9 +70,10 @@ function UpgradeCard.Create(props: {
 	local accent = visual.Accent
 
 	-- CARTOON: accent-DOMINANT card body, thick dark outline + bright accent rim.
-	-- baseTint mixes the panel strongly toward the accent so cyan/gold/purple
-	-- cards actually read as those colors (0.22 was too muddy/dark).
-	local baseTint = Theme.Colors.Panel:Lerp(accent, 0.42)
+	-- Start from the accent and darken toward navy (not from navy toward accent)
+	-- so cyan/gold/purple cards genuinely read as those colors and pop on the
+	-- deep-navy modal body.
+	local baseTint = accent:Lerp(Theme.Colors.PanelDeep, 0.42)
 	local card = Instance.new("Frame")
 	card.Name = props.UpgradeId .. "Card"
 	card.Size = UDim2.new(1, -4, 0, CARD_HEIGHT - 4)

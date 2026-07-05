@@ -43,16 +43,18 @@ local R_UDIM = UDim.new(0, 16)
 -- a dark panel nudged toward the accent so the rail still reads clean, then
 -- pushed hard toward the accent when selected.
 local function stateFill(state: string, accent: Color3): Color3
+	-- base off Panel (brighter blue) not Panel2 (deep navy body) so the nav
+	-- pills read as bright glossy buttons against the darker world/HUD.
 	if state == "selected" then
-		return Theme.Colors.Panel2:Lerp(accent, 0.55)
+		return Theme.Colors.Panel:Lerp(accent, 0.5)
 	elseif state == "hover" then
-		return Theme.Colors.Panel2:Lerp(accent, 0.3)
+		return Theme.Colors.Panel:Lerp(accent, 0.28)
 	elseif state == "pressed" then
-		return Theme.Colors.Panel:Lerp(accent, 0.22)
+		return Theme.Colors.PanelDeep:Lerp(accent, 0.22)
 	elseif state == "disabled" then
-		return Theme.Colors.Panel
+		return Theme.Colors.Panel2
 	end
-	return Theme.Colors.Panel2:Lerp(accent, 0.14)
+	return Theme.Colors.Panel:Lerp(accent, 0.14)
 end
 
 local function paintShell(holder: Frame, accent: Color3, state: string)
