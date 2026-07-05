@@ -17,7 +17,9 @@ local function hexOf(color: Color3): string
 end
 
 function ChatTagController:Start()
-	TextChatService.OnIncomingMessage = function(message: TextChatMessage)
+	-- cast: the bundled API types type this callback's return as nil, but the
+	-- engine reads a returned TextChatMessageProperties. Cast avoids the false error.
+	(TextChatService :: any).OnIncomingMessage = function(message: TextChatMessage): TextChatMessageProperties?
 		local source = message.TextSource
 		if not source then
 			return nil
@@ -27,27 +29,36 @@ function ChatTagController:Start()
 			return nil
 		end
 		local tags = {}
+		local tier = sender:GetAttribute("RankTier") :: number?
+		local isVip = sender:GetAttribute("IsVIP") == true
 
 		-- rank title (skip the base tier -- everyone has it, pure noise)
-		local tier = sender:GetAttribute("RankTier")
 		if type(tier) == "number" and tier >= 2 then
 			local rank = RankConfig.Ranks[tier]
 			if rank then
 				table.insert(tags, `<font color='{hexOf(rank.Color)}'>[{rank.Title}]</font>`)
 			end
 		end
-		if sender:GetAttribute("IsVIP") then
+		if isVip then
 			table.insert(tags, "<font color='#FFC83C'>[VIP]</font>")
 		end
 		local ascensions = sender:GetAttribute("Ascensions")
 		if type(ascensions) == "number" and ascensions > 0 then
-			table.insert(tags, `<font color='#C864FF'>[✦{ascensions}]</font>`)
+			-- ⭐ (real emoji) renders; the old ✦ (U+2726) showed as tofu
+			table.insert(tags, `<font color='#FFC846'>[⭐{ascensions}]</font>`)
 		end
-		if #tags == 0 then
-			return nil
-		end
+
+		-- color the NAME itself by rank (VIP = gold), matching the overhead tag.
+		-- (Chat rich text can't do a gradient, so VIP is solid gold here.)
+		local nameColor = RankConfig.NameColor(tier, isVip)
+		local coloredName = `<font color='{hexOf(nameColor)}'>{message.PrefixText}</font>`
+
 		local properties = Instance.new("TextChatMessageProperties")
-		properties.PrefixText = table.concat(tags, " ") .. " " .. message.PrefixText
+		if #tags > 0 then
+			properties.PrefixText = table.concat(tags, " ") .. " " .. coloredName
+		else
+			properties.PrefixText = coloredName
+		end
 		return properties
 	end
 end

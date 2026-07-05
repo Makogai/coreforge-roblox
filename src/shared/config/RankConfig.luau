@@ -21,6 +21,9 @@ export type RankDef = {
 	Emoji: string,
 	Color: Color3,
 	Requirements: RankRequirements,
+	-- optional pasteable title graphic (rbxassetid://...). When set, the overhead
+	-- shows this image INSTEAD of the text pill. Recommended ~300x80 transparent.
+	TitleImage: string?,
 }
 
 export type RankStats = {
@@ -82,9 +85,38 @@ local Ranks: { RankDef } = {
 	},
 }
 
+-- ██ PASTE RANK TITLE GRAPHICS HERE (optional) ███████████████████████████████
+-- Key = rank Id. When set, the overhead shows this image instead of the text
+-- pill. Make a transparent PNG per rank (~300x80), upload, paste the id here.
+local TitleImages: { [string]: string } = {
+	-- Drifter = "rbxassetid://0",
+	-- Prospector = "rbxassetid://0",
+	-- Miner = "rbxassetid://0",
+	-- Forgehand = "rbxassetid://0",
+	-- Islander = "rbxassetid://0",
+	-- Ascendant = "rbxassetid://0",
+	-- Corebreaker = "rbxassetid://0",
+	-- Grandforger = "rbxassetid://0",
+	-- IsleLegend = "rbxassetid://0",
+}
+for _, def in Ranks do
+	def.TitleImage = TitleImages[def.Id]
+end
+
 local RankConfig = {
 	Ranks = Ranks,
 }
+
+-- Shared name tint used by BOTH the overhead nametag and chat, so a player's
+-- name color is consistent everywhere. VIP wins (gold); otherwise rank color.
+RankConfig.VipNameColor = Color3.fromRGB(255, 205, 70)
+function RankConfig.NameColor(tier: number?, isVip: boolean?): Color3
+	if isVip then
+		return RankConfig.VipNameColor
+	end
+	local rank = (type(tier) == "number" and Ranks[tier]) or Ranks[1]
+	return rank.Color
+end
 
 -- Build RankStats from anything profile-shaped (server profile OR the client
 -- DataController snapshot -- both expose the same top-level keys).
