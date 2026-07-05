@@ -724,7 +724,7 @@ function Components.Panel(props: {
 		body.Size = UDim2.fromScale(1, 1)
 		body.Image = UISkins.Modal.Body
 		body.ScaleType = Enum.ScaleType.Slice
-		body.SliceCenter = Theme.Simulator.NineSliceCenter
+		body.SliceCenter = UISkins.Modal.BodySlice
 		body.ZIndex = 0
 		body.Parent = panel
 	else

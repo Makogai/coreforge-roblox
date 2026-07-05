@@ -801,7 +801,7 @@ local function showHatchConfirm(eggId: string)
 		btn.BackgroundTransparency = 1
 		btn.Image = UISkins.Hatch.Button
 		btn.ScaleType = Enum.ScaleType.Slice
-		btn.SliceCenter = Theme.Simulator.NineSliceCenter
+		btn.SliceCenter = UISkins.Hatch.ButtonSlice
 		btn.AutoButtonColor = false
 		btn.Parent = content
 		local label = Components.Label({

@@ -26,13 +26,24 @@ export type Zone = {
 local UISkins = {
 	-- shared chrome across every Components.Panel modal
 	Modal = {
-		Body = EMPTY, -- 9-slice modal background (whole window)
-		Close = EMPTY, -- the X / close button art (shared everywhere)
+		Body = "rbxassetid://81901936897623", -- 9-slice modal background (whole window)
+		Close = "rbxassetid://97675430629788", -- the X / close button art (shared everywhere)
+
+		-- ██ 9-SLICE BORDER for the Body art ██ This is what makes ONE panel PNG
+		-- fit every menu size without cutting off. Set it to your art's border
+		-- thickness in SOURCE PIXELS: Rect.new(left, top, right, bottom) where
+		-- right/bottom = imageSize - border. e.g. a 1280x953 image with a ~70px
+		-- decorative border -> Rect.new(70, 70, 1210, 883).
+		-- Design the art with a uniform border and a FLAT center (the center is
+		-- what stretches). Corners never distort.
+		BodySlice = Rect.new(70, 70, 1210, 883),
 	},
 
 	-- egg hatch odds screen
 	Hatch = {
 		Button = EMPTY, -- HATCH button art (the price text is drawn on top)
+		-- 9-slice border for the button art (same idea: Rect in source pixels)
+		ButtonSlice = Rect.new(40, 40, 216, 88),
 		RarityCards = {
 			Common = EMPTY,
 			Uncommon = EMPTY,
