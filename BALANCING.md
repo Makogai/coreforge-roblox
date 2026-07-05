@@ -27,6 +27,16 @@ breakEnergy     = NodeConfig.Reward × Zone.RewardMult × EnergyMultiplier
 Zone RewardMult grows faster than NodeHealthMult (4/3, 15/10, 60/35, 300/150) so
 each new island is a clear upgrade even before player power catches up.
 
+### Why backpack MUST be multiplicative
+Because `perHitEnergy` is multiplied by `Zone.RewardMult` (up to 300×) and the
+whole EnergyMultiplier stack (pets, boosts, passes), a *linear* backpack can't
+keep up — on Void one hit dumps 10k-100k+ energy, so a fixed ~2.6k pack fills
+in one click. `BackpackCapacity` is therefore `ValueMode = "mult"`
+(60 × 1.16^level, ~4.7M at max) and `ShardBackpack` is a permanent ×multiplier
+(1 + 0.3/level, up to 7×). Target "time to fill": ~10-30 active hits at any
+island. If a zone fills too fast, raise backpack `PerLevel` or lower that
+zone's `RewardMult` — never go back to additive.
+
 ## 3. Multiplier composition (BoostUtil)
 
 Additive within a source, multiplicative across sources:

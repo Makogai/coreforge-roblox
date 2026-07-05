@@ -82,6 +82,7 @@ local AssetConfig = {
 	Stations = {
 		SellStation = { Model = "Zones/SellStation", Placeholder = { Shape = "Block", Color = Color3.fromRGB(255, 200, 60), Size = Vector3.new(8, 6, 8), Material = "Metal", Glow = true } },
 		UpgradeNPC = { Model = "Zones/UpgradeNPC", Placeholder = { Shape = "Block", Color = Color3.fromRGB(120, 160, 255), Size = Vector3.new(4, 7, 4), Material = "SmoothPlastic" } },
+		PickaxeStand = { Model = "Zones/PickaxeStand", Placeholder = { Shape = "Block", Color = Color3.fromRGB(255, 140, 70), Size = Vector3.new(5, 7, 3), Material = "Metal", Glow = true } },
 		AscensionPortal = { Model = "Zones/AscensionPortal", Placeholder = { Shape = "Cylinder", Color = Color3.fromRGB(200, 100, 255), Size = Vector3.new(1, 12, 12), Material = "ForceField", Glow = true } },
 		ZonePortal = { Model = "Zones/ZonePortal", Placeholder = { Shape = "Cylinder", Color = Color3.fromRGB(100, 220, 255), Size = Vector3.new(1, 10, 10), Material = "ForceField", Glow = true } },
 	},

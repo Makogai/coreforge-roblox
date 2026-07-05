@@ -468,6 +468,8 @@ end
 -- ---------------------------------------------------------------------------
 local hatchOverlay: Frame?
 
+-- Odds/confirm screen: shows the egg's whole pool as silhouette cards with
+-- their %. Secret pets are hidden ("???", no %) -- the mystery is the hook.
 local function showHatchConfirm(eggId: string)
 	local eggDef = EggConfig.Eggs[eggId]
 	if not eggDef then
@@ -480,7 +482,10 @@ local function showHatchConfirm(eggId: string)
 
 	local panel, content = Components.Panel({
 		Title = eggDef.DisplayName,
-		Size = UDim2.fromScale(0.36, 0.62),
+		Subtitle = "Hatch odds",
+		Emoji = "🥚",
+		Accent = Theme.Colors.Purple,
+		Size = UDim2.fromScale(0.52, 0.74),
 		Parent = gui,
 		OnClose = function()
 			if hatchOverlay then
@@ -491,161 +496,279 @@ local function showHatchConfirm(eggId: string)
 	})
 	hatchOverlay = panel
 
-	local scroll = Components.ScrollingList(content)
-
-	-- odds list (display only; server rolls)
-	for _, entry in eggDef.Pool do
-		local def = CompanionConfig.Companions[entry.CompanionId]
-		if def then
-			local rarity = CompanionConfig.Rarities[def.Rarity]
-			local total = 0
-			for _, e in eggDef.Pool do
-				total += e.Weight
-			end
-			local row = Components.Row(scroll, 34)
-			Components.Label({
-				Text = def.DisplayName,
-				Size = UDim2.new(0.6, 0, 1, 0),
-				Position = UDim2.fromOffset(10, 0),
-				TextSize = Theme.TextSizes.Small,
-				Color = rarity.Color,
-				Parent = row,
-			}).TextYAlignment = Enum.TextYAlignment.Center
-			local pct = Components.Label({
-				Text = string.format("%.2f%%", entry.Weight / total * 100),
-				Size = UDim2.new(0.35, 0, 1, 0),
-				Position = UDim2.new(0.62, 0, 0, 0),
-				TextSize = Theme.TextSizes.Small,
-				XAlign = Enum.TextXAlignment.Right,
-				Parent = row,
-			})
-			pct.TextYAlignment = Enum.TextYAlignment.Center
-		end
+	local total = 0
+	for _, e in eggDef.Pool do
+		total += e.Weight
 	end
 
-	local hatchButton = Components.Row(scroll, 50)
-	hatchButton.BackgroundTransparency = 1
-	hatchButton.LayoutOrder = 999
+	-- silhouette odds grid
+	local gridHolder = Instance.new("Frame")
+	gridHolder.Size = UDim2.new(1, 0, 1, -58)
+	gridHolder.BackgroundTransparency = 1
+	gridHolder.Parent = content
+	local grid = Components.GridList(gridHolder, 4, 118)
+
+	for i, entry in eggDef.Pool do
+		local def = CompanionConfig.Companions[entry.CompanionId]
+		if not def then
+			continue
+		end
+		local rarity = CompanionConfig.Rarities[def.Rarity]
+		local isSecret = def.Rarity == "Secret"
+		local rc = (Theme.RarityColors :: any)[def.Rarity] or rarity.Color
+
+		local card = Instance.new("Frame")
+		card.LayoutOrder = i
+		card.BackgroundColor3 = Theme.Colors.Panel
+		card.BackgroundTransparency = 0.04
+		Components.ApplyCorner(card, UDim.new(0, 14))
+		Components.ColorStroke(card, isSecret and Theme.Colors.TextFaint or rc, 0.5)
+		card.Parent = grid
+
+		-- silhouette blob (dark for secret, dim rarity color otherwise)
+		local blob = Instance.new("Frame")
+		blob.AnchorPoint = Vector2.new(0.5, 0)
+		blob.Position = UDim2.new(0.5, 0, 0, 12)
+		blob.Size = UDim2.fromOffset(58, 58)
+		blob.BackgroundColor3 = isSecret and Color3.fromRGB(20, 22, 32) or rc
+		blob.BackgroundTransparency = isSecret and 0 or 0.35
+		Components.ApplyCorner(blob, UDim.new(1, 0))
+		blob.Parent = card
+		Components.Label({
+			Text = isSecret and "?" or "🐾",
+			Size = UDim2.fromScale(1, 1),
+			TextSize = 24,
+			Color = isSecret and Theme.Colors.TextFaint or Theme.Colors.PanelDeep,
+			XAlign = Enum.TextXAlignment.Center,
+			Parent = blob,
+		}).TextYAlignment = Enum.TextYAlignment.Center
+
+		Components.Label({
+			Text = isSecret and "???" or def.DisplayName,
+			Size = UDim2.new(1, -8, 0, 16),
+			Position = UDim2.fromOffset(4, 74),
+			TextSize = 11,
+			Color = isSecret and Theme.Colors.TextFaint or Theme.Colors.TextBright,
+			XAlign = Enum.TextXAlignment.Center,
+			Parent = card,
+		}).TextTruncate = Enum.TextTruncate.AtEnd
+
+		Components.Label({
+			Text = isSecret and "SECRET" or string.format("%.2f%%", entry.Weight / total * 100),
+			Size = UDim2.new(1, -8, 0, 14),
+			Position = UDim2.fromOffset(4, 92),
+			TextSize = 10,
+			Bold = false,
+			Color = rc,
+			XAlign = Enum.TextXAlignment.Center,
+			Parent = card,
+		})
+	end
+
+	-- hatch button (bottom); shows the multiplier if TripleHatch pass owned
+	local triple = Controllers.DataController.Passes.TripleHatch
+	local hatchCount = triple and EggConfig.TripleHatchCount or 1
+	local totalCost = eggDef.Cost * hatchCount
 	Components.Button({
-		Text = `HATCH — {NumberFormatter.FormatShort(eggDef.Cost)} {eggDef.Currency}`,
-		Size = UDim2.fromScale(1, 1),
-		Color = Theme.Colors.Success,
-		Parent = hatchButton,
+		Text = triple
+			and `HATCH ×{hatchCount} — {NumberFormatter.FormatShort(totalCost)} {eggDef.Currency}`
+			or `HATCH — {NumberFormatter.FormatShort(eggDef.Cost)} {eggDef.Currency}`,
+		Variant = "gold",
+		Size = UDim2.new(1, 0, 0, 46),
+		Position = UDim2.new(0, 0, 1, -46),
+		TextSize = 15,
+		Parent = content,
 		OnClick = function()
 			Remotes.GetEvent("Companions", "Hatch"):FireServer(eggId)
 		end,
 	})
 end
 
-local function showHatchReveal(results: { any })
+-- Build a centered pet reveal card (UIScale-driven pop, never off-screen).
+local function buildRevealCard(parent: Instance, result: any): Frame
+	local def = CompanionConfig.Companions[result.CompanionId]
+	local rarity = def and CompanionConfig.Rarities[def.Rarity]
+	local rc = def and ((Theme.RarityColors :: any)[def.Rarity] or (rarity and rarity.Color)) or Theme.Colors.TextSoft
+
+	local card = Instance.new("Frame")
+	card.Size = UDim2.fromOffset(180, 224)
+	card.BackgroundColor3 = Theme.Colors.Panel
+	card.ZIndex = 52
+	Components.ApplyCorner(card, UDim.new(0, 16))
+	Components.ColorStroke(card, rc, 0.2, 2.5)
+	card.Parent = parent
+
+	local blob = Instance.new("Frame")
+	blob.AnchorPoint = Vector2.new(0.5, 0)
+	blob.Position = UDim2.new(0.5, 0, 0, 22)
+	blob.Size = UDim2.fromOffset(96, 96)
+	blob.BackgroundColor3 = rc
+	blob.ZIndex = 53
+	Components.ApplyCorner(blob, UDim.new(1, 0))
+	blob.Parent = card
+	Components.Label({
+		Text = result.Shiny and "✨" or "🐾",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 40,
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = blob,
+	}).TextYAlignment = Enum.TextYAlignment.Center
+
+	local nameLabel = Components.Label({
+		Text = (result.Shiny and "✨ " or "") .. (def and def.DisplayName or result.CompanionId),
+		Size = UDim2.new(1, -16, 0, 24),
+		Position = UDim2.fromOffset(8, 128),
+		TextSize = 15,
+		Color = Theme.Colors.TextBright,
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = card,
+	})
+	nameLabel.ZIndex = 53
+	local rarityLabel = Components.Label({
+		Text = def and def.Rarity or "",
+		Size = UDim2.new(1, -16, 0, 18),
+		Position = UDim2.fromOffset(8, 154),
+		TextSize = 12,
+		Color = rc,
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = card,
+	})
+	rarityLabel.ZIndex = 53
+
+	local grade = result.Grade or "C"
+	local gradeLabel = Components.Label({
+		Text = `GRADE {grade}`,
+		Size = UDim2.new(1, -16, 0, 20),
+		Position = UDim2.fromOffset(8, 178),
+		TextSize = 14,
+		Color = (Theme.GradeColors :: any)[grade] or Theme.Colors.TextSoft,
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = card,
+	})
+	gradeLabel.ZIndex = 53
+	return card
+end
+
+-- Reveal: egg drops in, wiggles, cracks with a flash, then the pet(s) pop in.
+-- Everything is anchored dead-center so it can NEVER render off-screen.
+local function showHatchReveal(eggId: string, results: { any })
 	local gui = Controllers.UIController:GetScreenGui()
 	if hatchOverlay then
 		hatchOverlay:Destroy()
 		hatchOverlay = nil
 	end
 
-	-- Hatch duration honors the FastHatch pass (display-only pacing).
-	local duration = 1.2
-	if Controllers.DataController.Passes.FastHatch then
-		duration *= EggConfig.FastHatchDurationMult
-	end
+	local fast = Controllers.DataController.Passes.FastHatch == true
+	local step = fast and 0.05 or 0.09 -- wiggle beat length
 
 	local overlay = Instance.new("Frame")
 	overlay.Size = UDim2.fromScale(1, 1)
 	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-	overlay.BackgroundTransparency = 0.5
+	overlay.BackgroundTransparency = 0.4
 	overlay.ZIndex = 50
 	overlay.Parent = gui
 	hatchOverlay = overlay
 
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Padding = UDim.new(0, 16)
-	layout.Parent = overlay
-
-	for _, result in results do
-		local def = CompanionConfig.Companions[result.CompanionId]
-		if not def then
-			continue
-		end
-		local rarity = CompanionConfig.Rarities[def.Rarity]
-
-		local card = Instance.new("Frame")
-		card.Size = UDim2.fromOffset(170, 210)
-		card.BackgroundColor3 = Theme.Colors.Panel
-		card.ZIndex = 51
-		Components.ApplyCorner(card)
-		Components.ApplyStroke(card, rarity.Color)
-		card.Parent = overlay
-
-		-- PLACEHOLDER: swap this color swatch for a ViewportFrame render of
-		-- AssetConfig.Companions[def.Id] + AssetConfig.Animations.HatchCelebrate
-		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromOffset(90, 90)
-		swatch.Position = UDim2.new(0.5, -45, 0, 20)
-		swatch.BackgroundColor3 = rarity.Color
-		swatch.ZIndex = 52
-		Components.ApplyCorner(swatch, UDim.new(1, 0))
-		swatch.Parent = card
-
-		local nameLabel = Components.Label({
-			Text = (result.Shiny and "✨ " or "") .. def.DisplayName,
-			Size = UDim2.new(1, -16, 0, 26),
-			Position = UDim2.fromOffset(8, 122),
-			XAlign = Enum.TextXAlignment.Center,
-			Parent = card,
-		})
-		nameLabel.ZIndex = 52
-		local rarityLabel = Components.Label({
-			Text = def.Rarity,
-			Size = UDim2.new(1, -16, 0, 20),
-			Position = UDim2.fromOffset(8, 150),
-			TextSize = Theme.TextSizes.Small,
-			Color = rarity.Color,
-			XAlign = Enum.TextXAlignment.Center,
-			Parent = card,
-		})
-		rarityLabel.ZIndex = 52
-
-		-- hatch GRADE (E..S) -- the roll players hunt for
-		local resultGrade = result.Grade or "C"
-		local gradeLabel = Components.Label({
-			Text = `GRADE {resultGrade}`,
-			Size = UDim2.new(1, -16, 0, 18),
-			Position = UDim2.fromOffset(8, 172),
-			TextSize = 13,
-			Color = (Theme.GradeColors :: any)[resultGrade] or Theme.Colors.TextSoft,
-			XAlign = Enum.TextXAlignment.Center,
-			Parent = card,
-		})
-		gradeLabel.ZIndex = 52
-
-		card.Size = UDim2.fromOffset(0, 0)
-		TweenService:Create(card, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Size = UDim2.fromOffset(170, 210) }):Play()
-	end
+	local egg = Instance.new("TextLabel")
+	egg.Name = "Egg"
+	egg.AnchorPoint = Vector2.new(0.5, 0.5)
+	egg.Position = UDim2.fromScale(0.5, 0.5)
+	egg.Size = UDim2.fromOffset(150, 150)
+	egg.BackgroundTransparency = 1
+	egg.Font = Theme.Font
+	egg.Text = "🥚"
+	egg.TextSize = 120
+	egg.ZIndex = 51
+	egg.Parent = overlay
 
 	local dismiss = Instance.new("TextButton")
 	dismiss.Size = UDim2.fromScale(1, 1)
 	dismiss.BackgroundTransparency = 1
 	dismiss.Text = ""
-	dismiss.ZIndex = 53
+	dismiss.ZIndex = 55
 	dismiss.Parent = overlay
-	dismiss.Activated:Connect(function()
-		overlay:Destroy()
+	local function cleanup()
+		if overlay.Parent then
+			overlay:Destroy()
+		end
 		if hatchOverlay == overlay then
 			hatchOverlay = nil
 		end
-	end)
-	task.delay(6, function()
-		if overlay.Parent then
-			overlay:Destroy()
-			if hatchOverlay == overlay then
-				hatchOverlay = nil
-			end
+	end
+	dismiss.Activated:Connect(cleanup)
+
+	task.spawn(function()
+		-- drop-in pop
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.2
+		scale.Parent = egg
+		TweenService:Create(scale, Theme.TweenPop, { Scale = 1 }):Play()
+		task.wait(fast and 0.12 or 0.3)
+
+		-- wiggle (accelerating)
+		local wiggles = fast and 2 or 5
+		for i = 1, wiggles do
+			local ang = 10 + i * 3
+			TweenService:Create(egg, TweenInfo.new(step), { Rotation = ang }):Play()
+			task.wait(step)
+			TweenService:Create(egg, TweenInfo.new(step), { Rotation = -ang }):Play()
+			task.wait(step)
 		end
+		TweenService:Create(egg, TweenInfo.new(step), { Rotation = 0 }):Play()
+		task.wait(step)
+
+		if not overlay.Parent then
+			return
+		end
+
+		-- crack: white flash + egg pops out
+		local flash = Instance.new("Frame")
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3 = Color3.new(1, 1, 1)
+		flash.BackgroundTransparency = 1
+		flash.ZIndex = 52
+		flash.Parent = overlay
+		TweenService:Create(flash, TweenInfo.new(0.1), { BackgroundTransparency = 0.15 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 1.4 }):Play()
+		TweenService:Create(egg, TweenInfo.new(0.12), { TextTransparency = 1 }):Play()
+		task.wait(0.12)
+		egg:Destroy()
+		TweenService:Create(flash, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+
+		if not overlay.Parent then
+			return
+		end
+
+		-- reveal card(s), centered row
+		local container = Instance.new("Frame")
+		container.AnchorPoint = Vector2.new(0.5, 0.5)
+		container.Position = UDim2.fromScale(0.5, 0.5)
+		container.Size = UDim2.fromOffset(0, 224)
+		container.AutomaticSize = Enum.AutomaticSize.X
+		container.BackgroundTransparency = 1
+		container.ZIndex = 52
+		container.Parent = overlay
+		local rowLayout = Instance.new("UIListLayout")
+		rowLayout.FillDirection = Enum.FillDirection.Horizontal
+		rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		rowLayout.Padding = UDim.new(0, 16)
+		rowLayout.Parent = container
+
+		for i, result in results do
+			local card = buildRevealCard(container, result)
+			card.LayoutOrder = i
+			local cardScale = Instance.new("UIScale")
+			cardScale.Scale = 0.4
+			cardScale.Parent = card
+			task.delay((i - 1) * 0.12, function()
+				if card.Parent then
+					TweenService:Create(cardScale, Theme.TweenPop, { Scale = 1 }):Play()
+				end
+			end)
+		end
+
+		task.delay(8, cleanup)
 	end)
 end
 
@@ -845,7 +968,7 @@ function CompanionController:Start()
 
 	Remotes.GetEvent("Companions", "HatchResult").OnClientEvent:Connect(function(eggId, results, reason)
 		if results then
-			showHatchReveal(results)
+			showHatchReveal(eggId, results)
 		elseif reason then
 			Controllers.NotificationController:Toast("error", tostring(reason))
 		end

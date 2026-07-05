@@ -17,6 +17,7 @@ Everything happens in ONE game/place. A zone = **one config entry** (code) +
    | `EventNodeSpawn` | boss / event node | only on zones that have one |
    | `SellStation` | the Forge (sell/refine) | no (default position used) |
    | `UpgradeNPC` | upgrade station | Starter Island only |
+   | `PickaxeStand` | Pickaxe Smith (buy/equip/upgrade pickaxes) | no (default: built next to the Upgrade NPC; add this marker to put one on any island) |
    | `Egg` | the zone's egg | no |
    | `ZonePortalNext` | OPEN portal to the NEXT island (auto-unlock) | no |
    | `ZonePortalGate` | GATED portal + energy wall — see "Portal variants" below. **The marker Part's size/rotation = the wall's** | no |

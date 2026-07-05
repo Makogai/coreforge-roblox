@@ -118,7 +118,7 @@ local function buildZone(zoneDef, zonesRoot: Folder)
 	local MARKER_NAMES = {
 		SellStation = true, UpgradeNPC = true, AscensionPortal = true,
 		Egg = true, ZonePortalNext = true, ZonePortalBack = true, EventNodeSpawn = true,
-		PlayerSpawn = true, ZonePortalGate = true,
+		PlayerSpawn = true, ZonePortalGate = true, PickaxeStand = true,
 	}
 	if islandModel then
 		for _, descendant in islandModel:GetDescendants() do
@@ -188,6 +188,18 @@ local function buildZone(zoneDef, zonesRoot: Folder)
 			{ StationType = "Upgrade", ZoneId = zoneDef.Id }, stations)
 		if npc then
 			makePrompt(primaryPart(npc), "Upgrades", "Forgemaster", 0)
+		end
+	end
+
+	-- Pickaxe Smith: a PHYSICAL stand for buying/equipping/upgrading pickaxes
+	-- (deliberately NOT on the menu rail -- players must walk to it). Built by
+	-- default wherever the Upgrade NPC is (Starter Island), and placeable on
+	-- any island via a `PickaxeStand` marker. See ZONES.md.
+	if zoneDef.HasUpgradeNPC or markers.PickaxeStand then
+		local stand = buildStation("PickaxeStand", stationPos("PickaxeStand", Vector3.new(zoneDef.IslandSize.X * 0.3, 0, zoneDef.IslandSize.Z * 0.05)),
+			{ StationType = "Pickaxe", ZoneId = zoneDef.Id }, stations)
+		if stand then
+			makePrompt(primaryPart(stand), "Pickaxes", "Pickaxe Smith", 0)
 		end
 	end
 

@@ -67,6 +67,7 @@ local initOrder = {
 	"NotificationController",
 	"MiningController",
 	"UpgradeController",
+	"PickaxeShopController", -- prompt-opened Pickaxe Smith (no rail button)
 	"ShopController",
 	"CompanionController",
 	"QuestController",

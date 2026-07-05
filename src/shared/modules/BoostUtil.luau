@@ -140,10 +140,12 @@ function BoostUtil.MiningDamage(ctx: MultiplierContext): number
 	return power * BoostUtil.PickaxePower(ctx) * upgradeValue(ctx.AscensionUpgrades, "ShardMiningMult")
 end
 
--- Backpack capacity.
+-- Backpack capacity: multiplicative base capacity (scales with zones) times
+-- the permanent Void Satchel shard multiplier.
 function BoostUtil.BackpackCapacity(ctx: MultiplierContext): number
-	return upgradeValue(ctx.Upgrades, "BackpackCapacity")
-		+ upgradeValue(ctx.AscensionUpgrades, "ShardBackpack")
+	local base = upgradeValue(ctx.Upgrades, "BackpackCapacity")
+	local shardMult = upgradeValue(ctx.AscensionUpgrades, "ShardBackpack")
+	return math.floor(base * shardMult)
 end
 
 -- Total equipped-companion slots.

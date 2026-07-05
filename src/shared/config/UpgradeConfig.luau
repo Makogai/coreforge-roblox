@@ -32,8 +32,11 @@ local Upgrades: { [string]: UpgradeDef } = {
 	BackpackCapacity = {
 		Id = "BackpackCapacity", DisplayName = "Backpack Capacity",
 		Description = "Carry more Energy before you need to refine.",
-		Currency = "Coins", BaseCost = 40, Growth = 1.38, MaxLevel = 75,
-		BaseValue = 50, PerLevel = 35, ValueMode = "add",
+		-- MULTIPLICATIVE: capacity = 60 * 1.16^level, so it scales with the
+		-- geometric zone reward curve (level 0 = 60, level 75 ~= 4.7M) instead
+		-- of the old linear +35/level that got dwarfed on late islands.
+		Currency = "Coins", BaseCost = 25, Growth = 1.30, MaxLevel = 75,
+		BaseValue = 60, PerLevel = 1.16, ValueMode = "mult",
 		Icon = "rbxassetid://0", Order = 2, ResetsOnAscension = true,
 	},
 	SellMultiplier = {
@@ -96,9 +99,10 @@ local Upgrades: { [string]: UpgradeDef } = {
 	},
 	ShardBackpack = {
 		Id = "ShardBackpack", DisplayName = "Void Satchel",
-		Description = "Start every Ascension with bonus backpack capacity.",
-		Currency = "CoreShards", BaseCost = 4, Growth = 1.9, MaxLevel = 15,
-		BaseValue = 0, PerLevel = 100, ValueMode = "add",
+		Description = "Permanent backpack multiplier (stacks on top of capacity).",
+		-- MULTIPLIER on the whole backpack: 1 + 0.3/level, up to 7x permanent.
+		Currency = "CoreShards", BaseCost = 4, Growth = 1.9, MaxLevel = 20,
+		BaseValue = 1, PerLevel = 0.3, ValueMode = "add",
 		Icon = "rbxassetid://0", Order = 104, ResetsOnAscension = false,
 	},
 	ShardForgeSpeed = {

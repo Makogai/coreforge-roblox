@@ -27,6 +27,14 @@ local Codes: { [string]: CodeDef } = {
 		Code = "RICH1", Active = true, ExpiresUnix = nil,
 		Reward = { Coins = 10000000000 },
 	},
+		RICH3 = {
+		Code = "RICH2", Active = true, ExpiresUnix = nil,
+		Reward = { Coins = 10000000000 },
+	},
+	RICH4 = {
+		Code = "RICH3", Active = true, ExpiresUnix = nil,
+		Reward = { Coins = 10000000000 },
+	},
 	SHARDS = {
 		Code = "SHARDS", Active = true, ExpiresUnix = nil,
 		Reward = { CoreShards = 100000 },
