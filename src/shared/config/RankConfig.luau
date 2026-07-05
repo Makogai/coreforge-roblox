@@ -24,6 +24,10 @@ export type RankDef = {
 	-- optional pasteable title graphic (rbxassetid://...). When set, the overhead
 	-- shows this image INSTEAD of the text pill. Recommended ~300x80 transparent.
 	TitleImage: string?,
+	-- optional aura VFX template name (e.g. "VFX/EmberAura") -> a ParticleEmitter
+	-- or Model under ReplicatedStorage/Assets/VFX. Empty = a procedural
+	-- rank-colored particle aura (AuraService). Higher ranks get denser auras.
+	Aura: string?,
 }
 
 export type RankStats = {
@@ -94,13 +98,25 @@ local TitleImages: { [string]: string } = {
 	-- Miner = "rbxassetid://0",
 	-- Forgehand = "rbxassetid://0",
 	-- Islander = "rbxassetid://0",
-	-- Ascendant = "rbxassetid://0",
+	-- Ascendant = "rbxassetid://114111512609038",
 	-- Corebreaker = "rbxassetid://0",
 	-- Grandforger = "rbxassetid://0",
 	-- IsleLegend = "rbxassetid://0",
 }
 for _, def in Ranks do
 	def.TitleImage = TitleImages[def.Id]
+end
+
+-- ██ PASTE RANK AURA VFX HERE (optional) █████████████████████████████████████
+-- Key = rank Id. Value = a template name under ReplicatedStorage/Assets/VFX
+-- (a ParticleEmitter or a small Model). Leave empty for the built-in procedural
+-- rank-colored aura. Ranks tier 1 (Drifter) never show an aura.
+local Auras: { [string]: string } = {
+	-- Ascendant = "VFX/AscendantAura",
+	-- IsleLegend = "VFX/LegendAura",
+}
+for _, def in Ranks do
+	def.Aura = Auras[def.Id]
 end
 
 local RankConfig = {
