@@ -125,7 +125,7 @@ local function buildTopBar(gui: ScreenGui)
 	local specs = {
 		{ Key = "Coins", Label = "Coins", Color = Theme.Colors.Gold, Plus = true },
 		{ Key = "CoreShards", Label = "Shards", Color = Theme.Colors.Accent, Plus = false },
-		{ Key = "Gems", Label = "Gems", Color = Theme.Colors.Purple, Plus = true },
+		{ Key = "Gems", Label = "FC", Color = Theme.Colors.Purple, Plus = true }, -- Forge Coin
 		{ Key = "Zone", Label = "Island", Color = Theme.Colors.Blue, Plus = false },
 	}
 	for i, spec in specs do

@@ -20,7 +20,7 @@ local activeTab = "Gamepasses"
 local TABS = {
 	{ Id = "Gamepasses", Label = "Gamepasses" },
 	{ Id = "Boosts", Label = "Boosts" },
-	{ Id = "Gems", Label = "Gems" },
+	{ Id = "Gems", Label = "Forge Coins" },
 	{ Id = "Coins", Label = "Coins" },
 	{ Id = "Bundles", Label = "Bundles" },
 }

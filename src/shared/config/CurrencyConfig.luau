@@ -34,15 +34,18 @@ local CurrencyConfig: { [string]: CurrencyDef } = {
 		Giftable = false,
 		Description = "Forged currency. Buy upgrades and unlock islands.",
 	},
+	-- FC = Forge Coin: the premium, Robux-buyable currency. The internal id stays
+	-- "Gems" (so no data migration + all reward tables keep working); only the
+	-- player-facing name/short/icon change to Forge Coin / FC.
 	Gems = {
 		Id = "Gems",
-		DisplayName = "Gems",
-		ShortName = "G",
+		DisplayName = "Forge Coin",
+		ShortName = "FC",
 		Color = Color3.fromRGB(120, 160, 255),
-		Icon = "rbxassetid://0", -- PLACEHOLDER: gem icon
+		Icon = "rbxassetid://0", -- PLACEHOLDER: Forge Coin icon
 		Tradable = false,
-		Giftable = true, -- via gem-pack gift dev products only
-		Description = "Premium currency for special eggs, boosts and cosmetics.",
+		Giftable = true, -- via FC-pack gift dev products only
+		Description = "Forge Coins (FC) — the premium currency. Buy game passes, special eggs and boosts with Robux or FC.",
 	},
 	CoreShards = {
 		Id = "CoreShards",

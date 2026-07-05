@@ -15,11 +15,11 @@ export type DailyReward = {
 local Track: { DailyReward } = {
 	{ Day = 1, Coins = 250, Label = "250 Coins" },
 	{ Day = 2, Coins = 500, Label = "500 Coins" },
-	{ Day = 3, Gems = 10, Label = "10 Gems" },
+	{ Day = 3, Gems = 10, Label = "10 FC" },
 	{ Day = 4, Coins = 1_500, Label = "1,500 Coins" },
 	{ Day = 5, BoostId = "Boost2xCoins", Label = "2x Coins Boost" },
-	{ Day = 6, Gems = 25, Label = "25 Gems" },
-	{ Day = 7, EggId = "RoyalEgg", Gems = 15, Label = "Royal Egg + 15 Gems" },
+	{ Day = 6, Gems = 25, Label = "25 FC" },
+	{ Day = 7, EggId = "RoyalEgg", Gems = 15, Label = "Royal Egg + 15 FC" },
 }
 
 return {

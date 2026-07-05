@@ -112,6 +112,8 @@ end
 function UpgradePresentation.CurrencyLabel(currency: string): string
 	if currency == "CoreShards" then
 		return "Shards"
+	elseif currency == "Gems" then
+		return "FC" -- Forge Coin (internal id stays "Gems")
 	end
 	return currency
 end

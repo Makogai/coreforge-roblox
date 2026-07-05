@@ -87,10 +87,10 @@ local Products: { [string]: ProductDef } = {
 	Coins_Medium = { Id = "Coins_Medium", DisplayName = "50,000 Coins", Description = "A chest of forged coins.", ProductId = 0, Icon = "rbxassetid://0", Giftable = false, Grant = { Currency = "Coins", Amount = 50_000 } },
 	Coins_Large = { Id = "Coins_Large", DisplayName = "500,000 Coins", Description = "A vault of forged coins.", ProductId = 0, Icon = "rbxassetid://0", Giftable = false, Grant = { Currency = "Coins", Amount = 500_000 } },
 
-	-- Gem packs --------------------------------------------------------------
-	Gems_Small = { Id = "Gems_Small", DisplayName = "100 Gems", Description = "A handful of gems.", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 100 } },
-	Gems_Medium = { Id = "Gems_Medium", DisplayName = "550 Gems", Description = "A bag of gems (10% bonus).", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 550 } },
-	Gems_Large = { Id = "Gems_Large", DisplayName = "1,200 Gems", Description = "A crate of gems (20% bonus).", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 1_200 } },
+	-- Forge Coin (FC) packs --------------------------------------------------
+	Gems_Small = { Id = "Gems_Small", DisplayName = "100 FC", Description = "A handful of Forge Coins.", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 100 } },
+	Gems_Medium = { Id = "Gems_Medium", DisplayName = "550 FC", Description = "A bag of Forge Coins (10% bonus).", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 550 } },
+	Gems_Large = { Id = "Gems_Large", DisplayName = "1,200 FC", Description = "A crate of Forge Coins (20% bonus).", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { Currency = "Gems", Amount = 1_200 } },
 
 	-- Boosts -----------------------------------------------------------------
 	Product_Boost2xEnergy = { Id = "Product_Boost2xEnergy", DisplayName = "2x Energy Boost", Description = "15 minutes of double Energy.", ProductId = 0, Icon = "rbxassetid://0", Giftable = true, Grant = { BoostId = "Boost2xEnergy" } },
