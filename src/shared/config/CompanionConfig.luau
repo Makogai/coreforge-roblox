@@ -20,6 +20,9 @@ export type CompanionDef = {
 	CoinMult: number, -- additive bonus while equipped
 	ModelAsset: string, -- AssetConfig key: Companions/<key>
 	IconAsset: string, -- AssetConfig key
+	PreviewYaw: number?, -- optional UI viewport yaw override, in degrees
+	FollowYaw: number?, -- optional equipped-world yaw offset, in degrees
+	ModelScale: number?, -- optional model scale for UI previews and equipped pets
 	Tradable: boolean,
 }
 
@@ -38,11 +41,11 @@ local ShinyMultBonus = 1.5 -- shiny companions get 1.5x their stat bonuses
 
 local Companions: { [string]: CompanionDef } = {
 	-- Starter Egg pool -------------------------------------------------------
-	SparkPup = { Id = "SparkPup", DisplayName = "Spark Pup", Rarity = "Common", EnergyMult = 0.10, CoinMult = 0.05, ModelAsset = "SparkPup", IconAsset = "SparkPup", Tradable = true },
-	PebbleTot = { Id = "PebbleTot", DisplayName = "Pebble Tot", Rarity = "Common", EnergyMult = 0.05, CoinMult = 0.10, ModelAsset = "PebbleTot", IconAsset = "PebbleTot", Tradable = true },
-	LeafWisp = { Id = "LeafWisp", DisplayName = "Leaf Wisp", Rarity = "Uncommon", EnergyMult = 0.18, CoinMult = 0.10, ModelAsset = "LeafWisp", IconAsset = "LeafWisp", Tradable = true },
-	CrystalKit = { Id = "CrystalKit", DisplayName = "Crystal Kit", Rarity = "Rare", EnergyMult = 0.30, CoinMult = 0.20, ModelAsset = "CrystalKit", IconAsset = "CrystalKit", Tradable = true },
-	AuroraFox = { Id = "AuroraFox", DisplayName = "Aurora Fox", Rarity = "Legendary", EnergyMult = 0.90, CoinMult = 0.70, ModelAsset = "AuroraFox", IconAsset = "AuroraFox", Tradable = true },
+	SparkPup = { Id = "SparkPup", DisplayName = "Spark Pup", Rarity = "Common", EnergyMult = 0.10, CoinMult = 0.05, ModelAsset = "SparkPup", IconAsset = "SparkPup", PreviewYaw = 180, Tradable = true },
+	PebbleTot = { Id = "PebbleTot", DisplayName = "Pebble Tot", Rarity = "Common", EnergyMult = 0.05, CoinMult = 0.10, ModelAsset = "PebbleTot", IconAsset = "PebbleTot", PreviewYaw = 180, Tradable = true },
+	LeafWisp = { Id = "LeafWisp", DisplayName = "Leaf Wisp", Rarity = "Uncommon", EnergyMult = 0.18, CoinMult = 0.10, ModelAsset = "LeafWisp", IconAsset = "LeafWisp", PreviewYaw = 180, Tradable = true },
+	CrystalKit = { Id = "CrystalKit", DisplayName = "Crystal Kit", Rarity = "Rare", EnergyMult = 0.30, CoinMult = 0.20, ModelAsset = "CrystalKit", IconAsset = "CrystalKit",PreviewYaw = 180, Tradable = true },
+	AuroraFox = { Id = "AuroraFox", DisplayName = "Aurora Fox", Rarity = "Legendary", EnergyMult = 0.90, CoinMult = 0.70, ModelAsset = "AuroraFox", IconAsset = "AuroraFox",PreviewYaw = 180, Tradable = true, ModelScale = 1.25 },
 
 	-- Ember Egg pool ---------------------------------------------------------
 	CinderMouse = { Id = "CinderMouse", DisplayName = "Cinder Mouse", Rarity = "Common", EnergyMult = 0.15, CoinMult = 0.08, ModelAsset = "CinderMouse", IconAsset = "CinderMouse", Tradable = true },

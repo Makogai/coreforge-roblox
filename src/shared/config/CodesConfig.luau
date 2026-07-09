@@ -39,6 +39,10 @@ local Codes: { [string]: CodeDef } = {
 		Code = "SHARDS", Active = true, ExpiresUnix = nil,
 		Reward = { CoreShards = 100000 },
 	},
+	FC = {
+		Code = "FC", Active = true, ExpiresUnix = nil,
+		Reward = { Gems = 1000 },
+	},
 	-- Add new codes above. NEVER delete old ones (set Active = false instead)
 	-- so RedeemedCodes bookkeeping stays consistent.
 }

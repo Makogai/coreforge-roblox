@@ -152,11 +152,17 @@ function UpgradeController:Start()
 	Remotes.GetEvent("Upgrades", "PurchaseResult").OnClientEvent:Connect(function(upgradeId, ok, result)
 		local card = cards[upgradeId]
 		if ok then
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Purchase")
+			end
 			if card then
 				card.PulseSuccess()
 			end
 			refreshCards()
 		else
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Error")
+			end
 			if card then
 				card.ShakeBuy()
 			end

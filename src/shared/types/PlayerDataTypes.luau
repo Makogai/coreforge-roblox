@@ -90,7 +90,7 @@ export type PlayerData = {
 	TradeHistory: { TradeRecord },
 
 	-- Meta
-	Settings: { Music: boolean, SFX: boolean, TradesEnabled: boolean },
+	Settings: { Music: boolean, SFX: boolean, MusicVolume: number, SFXVolume: number, TradesEnabled: boolean },
 	TutorialState: { Step: number, Progress: number, Completed: boolean },
 	Stats: { [string]: number }, -- generic counters (SellCount, HatchCount, ...)
 	ProcessedReceipts: { string }, -- receipt idempotency ring buffer

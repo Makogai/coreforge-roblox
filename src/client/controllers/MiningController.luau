@@ -165,28 +165,15 @@ end
 -- Feedback: floating text + sound + health bars
 -- ---------------------------------------------------------------------------
 local function playSound(soundKey: string, position: Vector3?)
-	local spec = (AssetConfig.Sounds :: any)[soundKey]
-	if not spec then
+	local soundController = Controllers and Controllers.SoundController
+	if not soundController then
 		return
 	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = spec.Id
-	sound.Volume = spec.Volume
 	if position then
-		local holder = Instance.new("Part")
-		holder.Anchored = true
-		holder.CanCollide = false
-		holder.Transparency = 1
-		holder.Size = Vector3.one
-		holder.Position = position
-		holder.Parent = workspace
-		sound.Parent = holder
-		Debris:AddItem(holder, 3)
+		soundController:PlayAt(soundKey, position)
 	else
-		sound.Parent = workspace
-		Debris:AddItem(sound, 3)
+		soundController:Play(soundKey)
 	end
-	sound:Play()
 end
 
 function MiningController:ShowFloatingText(worldPos: Vector3, text: string, color: Color3)

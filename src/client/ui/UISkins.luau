@@ -26,8 +26,8 @@ export type Zone = {
 local UISkins = {
 	-- shared chrome across every Components.Panel modal
 	Modal = {
-		Body = "rbxassetid://81901936897623", -- 9-slice modal background (whole window)
-		Close = "rbxassetid://97675430629788", -- the X / close button art (shared everywhere)
+		Body = "rbxassetid://129502198218355", -- 9-slice modal background (whole window)
+		Close = EMPTY, -- the X / close button art (shared everywhere)
 
 		-- ██ 9-SLICE BORDER for the Body art ██ This is what makes ONE panel PNG
 		-- fit every menu size without cutting off. Set it to your art's border
@@ -36,7 +36,7 @@ local UISkins = {
 		-- decorative border -> Rect.new(70, 70, 1210, 883).
 		-- Design the art with a uniform border and a FLAT center (the center is
 		-- what stretches). Corners never distort.
-		BodySlice = Rect.new(70, 70, 1210, 883),
+		BodySlice = Rect.new(56, 56, 968, 706),
 	},
 
 	-- egg hatch odds screen
@@ -45,19 +45,19 @@ local UISkins = {
 		-- 9-slice border for the button art (same idea: Rect in source pixels)
 		ButtonSlice = Rect.new(40, 40, 216, 88),
 		RarityCards = {
-			Common = EMPTY,
-			Uncommon = EMPTY,
-			Rare = EMPTY,
-			Epic = EMPTY,
-			Legendary = EMPTY,
+			Common = "rbxassetid://134769410825527",
+			Uncommon = "rbxassetid://136409512689675",
+			Rare = "rbxassetid://70721568941157",
+			Epic = "rbxassetid://99765515731661",
+			Legendary = "rbxassetid://125072764517113",
 			Mythic = EMPTY,
 			Secret = EMPTY,
 		} :: { [string]: string },
 
 		-- where content sits ON a rarity card (scale within the card):
-		PetZone = { PosX = 0.5, PosY = 0.40, SizeX = 0.72, SizeY = 0.5, AnchorX = 0.5, AnchorY = 0.5 } :: Zone,
+		PetZone = { PosX = 0.5, PosY = 0.40, SizeX = 0.82, SizeY = 0.58, AnchorX = 0.5, AnchorY = 0.5 } :: Zone,
 		NameZone = { PosX = 0.5, PosY = 0.75, SizeX = 0.92, SizeY = 0.13, AnchorX = 0.5, AnchorY = 0.5 } :: Zone,
-		PctZone = { PosX = 0.5, PosY = 0.89, SizeX = 0.6, SizeY = 0.12, AnchorX = 0.5, AnchorY = 0.5 } :: Zone,
+		PctZone = { PosX = 0.5, PosY = 0.918, SizeX = 0.6, SizeY = 0.12, AnchorX = 0.5, AnchorY = 0.5 } :: Zone,
 	},
 }
 

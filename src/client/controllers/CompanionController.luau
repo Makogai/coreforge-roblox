@@ -39,9 +39,141 @@ local animateNextBuild = false -- bounce-in only when the panel/tab opens,
 -- action feel laggy even though the server had already responded
 local petModels: { [Player]: { Instance } } = {} -- per-player pet models (ALL players)
 
+local function companionModelScale(companionId: string): number
+	local def = CompanionConfig.Companions[companionId]
+	local scale = if def then def.ModelScale else nil
+	if type(scale) ~= "number" or scale <= 0 then
+		return 1
+	end
+	return scale
+end
+
+local function applyCompanionModelScale(model: Instance, companionId: string)
+	local scale = companionModelScale(companionId)
+	if scale == 1 then
+		return
+	end
+
+	if model:IsA("Model") then
+		model:ScaleTo(scale)
+	elseif model:IsA("BasePart") then
+		local part = model :: BasePart
+		part.Size = part.Size * scale
+	end
+end
+
+local function prepareViewportModel(model: Instance, companionId: string)
+	local def = CompanionConfig.Companions[companionId]
+	local previewYaw = if def and def.PreviewYaw then math.rad(def.PreviewYaw) else 0
+	local yawRotation = CFrame.Angles(0, previewYaw, 0)
+
+	if model:IsA("Model") then
+		local bbCF = model:GetBoundingBox()
+		model:PivotTo(CFrame.new(-bbCF.Position) * model:GetPivot())
+		model:PivotTo(yawRotation * model:GetPivot())
+	elseif model:IsA("BasePart") then
+		local part = model :: BasePart
+		local rotation = part.CFrame - part.CFrame.Position
+		part.CFrame = yawRotation * rotation
+	end
+end
+
+local function applyViewportSilhouette(model: Instance)
+	local function darken(instance: Instance)
+		if instance:IsA("BasePart") then
+			instance.Color = Color3.fromRGB(5, 7, 12)
+			instance.Material = Enum.Material.SmoothPlastic
+			instance.Transparency = 0
+			instance.Reflectance = 0
+			instance.CastShadow = false
+
+			local meshPart = instance :: any
+			pcall(function()
+				meshPart.TextureID = ""
+			end)
+			pcall(function()
+				meshPart.MaterialVariant = ""
+			end)
+		elseif instance:IsA("SpecialMesh") then
+			local mesh = instance :: any
+			pcall(function()
+				mesh.VertexColor = Vector3.new(0.02, 0.02, 0.02)
+			end)
+			pcall(function()
+				mesh.TextureId = ""
+			end)
+		elseif instance:IsA("SurfaceAppearance") then
+			instance:Destroy()
+		elseif instance:IsA("Highlight") then
+			instance:Destroy()
+		elseif instance:IsA("Decal") or instance:IsA("Texture") then
+			(instance :: any).Transparency = 1
+		elseif instance:IsA("PointLight") or instance:IsA("SpotLight") or instance:IsA("SurfaceLight") then
+			(instance :: any).Enabled = false
+		elseif instance:IsA("ParticleEmitter") or instance:IsA("Trail") or instance:IsA("Beam") then
+			(instance :: any).Enabled = false
+		end
+	end
+
+	darken(model)
+	for _, descendant in model:GetDescendants() do
+		darken(descendant)
+	end
+end
+
+local function keepViewportSilhouette(model: Instance)
+	local descendantConnection = model.DescendantAdded:Connect(function(descendant)
+		task.defer(function()
+			if model.Parent then
+				applyViewportSilhouette(descendant)
+			end
+		end)
+	end)
+
+	task.spawn(function()
+		for _ = 1, 40 do
+			if not model.Parent then
+				break
+			end
+			applyViewportSilhouette(model)
+			task.wait(0.25)
+		end
+
+		if descendantConnection.Connected then
+			descendantConnection:Disconnect()
+		end
+	end)
+end
+
+local function addShinyQuestionMark(parent: Instance, color: Color3, textSize: number)
+	local q = Components.Label({
+		Text = "?",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = textSize,
+		Color = color,
+		XAlign = Enum.TextXAlignment.Center,
+		Parent = parent,
+	})
+	q.TextYAlignment = Enum.TextYAlignment.Center
+	q.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+	q.TextStrokeTransparency = 0.18
+	q.ZIndex = 4
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.48, color),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 230, 255)),
+	})
+	gradient.Rotation = -18
+	gradient.Parent = q
+
+	return q
+end
+
 -- Render the actual pet model (or its placeholder primitive) into a card's
 -- art area via a ViewportFrame. Falls back to nil if nothing resolves.
-local function buildPetViewport(parent: Instance, companionId: string): ViewportFrame?
+local function buildPetViewport(parent: Instance, companionId: string, silhouetted: boolean?): ViewportFrame?
 	local entry = (AssetConfig.Companions :: any)[companionId]
 	if not entry then
 		return nil
@@ -56,13 +188,23 @@ local function buildPetViewport(parent: Instance, companionId: string): Viewport
 	local viewport = Instance.new("ViewportFrame")
 	viewport.BackgroundTransparency = 1
 	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.Ambient = Color3.fromRGB(190, 200, 230)
-	viewport.LightColor = Color3.fromRGB(255, 255, 255)
+	viewport.Ambient = if silhouetted then Color3.fromRGB(12, 12, 14) else Color3.fromRGB(190, 200, 230)
+	viewport.LightColor = if silhouetted then Color3.fromRGB(0, 0, 0) else Color3.fromRGB(255, 255, 255)
 	viewport.Parent = parent
 
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport
 	model.Parent = world
+
+	applyCompanionModelScale(model, companionId)
+	local preparedOk = pcall(prepareViewportModel, model, companionId)
+	if not preparedOk then
+		warn(`[CompanionController] failed to prepare pet preview for '{companionId}'`)
+	end
+	if silhouetted then
+		applyViewportSilhouette(model)
+		keepViewportSilhouette(model)
+	end
 
 	-- frame the model: distance from bounding sphere
 	local cf: CFrame, size: Vector3
@@ -238,6 +380,9 @@ local function buildCompanionCard(parent: Instance, order: number, uid: string, 
 				table.insert(equipped, uid)
 			end
 			Remotes.GetEvent("Companions", isEquipped and "Unequip" or "Equip"):FireServer(uid)
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("PetEquip")
+			end
 			rebuildInventory()
 		end,
 	})
@@ -254,6 +399,9 @@ local function buildCompanionCard(parent: Instance, order: number, uid: string, 
 		Parent = card,
 		OnClick = function()
 			Remotes.GetEvent("Companions", "Delete"):FireServer(uid)
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("PetDelete")
+			end
 		end,
 	}).TextColor3 = Theme.Colors.Danger
 
@@ -390,6 +538,9 @@ local function beginHatch(eggId: string)
 		hatchOverlay = nil
 	end
 	showRolling()
+	if Controllers.SoundController then
+		Controllers.SoundController:Play("HatchStart")
+	end
 	Remotes.GetEvent("Companions", "Hatch"):FireServer(eggId)
 	-- safety: release the lock if the server never answers
 	task.delay(6, function()
@@ -599,12 +750,8 @@ local function buildSkinnedPetCard(
 			paw.TextYAlignment = Enum.TextYAlignment.Center
 		end
 	else
-		local q = Components.Label({
-			Text = "?", Size = UDim2.fromScale(1, 1), TextSize = 44,
-			Color = isSecret and Theme.Colors.TextFaint or Theme.Darken(rc, 0.45),
-			XAlign = Enum.TextXAlignment.Center, Parent = art,
-		})
-		q.TextYAlignment = Enum.TextYAlignment.Center
+		buildPetViewport(art, companionId, true)
+		addShinyQuestionMark(art, isSecret and Theme.Colors.TextFaint or Theme.Lighten(rc, 0.35), 48)
 	end
 
 	-- name zone
@@ -678,7 +825,7 @@ local function showHatchConfirm(eggId: string)
 	gridHolder.Size = UDim2.new(1, 0, 1, -58)
 	gridHolder.BackgroundTransparency = 1
 	gridHolder.Parent = content
-	local grid = Components.GridList(gridHolder, 3, 152)
+	local grid = Components.GridList(gridHolder, 3, 208)
 	local discovered = Controllers.DataController:Get("DiscoveredPets") or {}
 
 	for i, entry in eggDef.Pool do
@@ -732,7 +879,7 @@ local function showHatchConfirm(eggId: string)
 		local art = Instance.new("Frame")
 		art.AnchorPoint = Vector2.new(0.5, 0)
 		art.Position = UDim2.new(0.5, 0, 0, 28)
-		art.Size = UDim2.new(1, -18, 0, 74)
+		art.Size = UDim2.new(1, -18, 0, 118)
 		art.BackgroundColor3 = isSecret and Color3.fromRGB(16, 18, 28) or Theme.Darken(rc, 0.2)
 		art.BackgroundTransparency = 0.1
 		Components.ApplyCorner(art, UDim.new(0, 12))
@@ -748,21 +895,14 @@ local function showHatchConfirm(eggId: string)
 				paw.TextYAlignment = Enum.TextYAlignment.Center
 			end
 		else
-			local q = Components.Label({
-				Text = "?",
-				Size = UDim2.fromScale(1, 1),
-				TextSize = 44,
-				Color = isSecret and Theme.Colors.TextFaint or Theme.Darken(rc, 0.45),
-				XAlign = Enum.TextXAlignment.Center,
-				Parent = art,
-			})
-			q.TextYAlignment = Enum.TextYAlignment.Center
+			buildPetViewport(art, entry.CompanionId, true)
+			addShinyQuestionMark(art, isSecret and Theme.Colors.TextFaint or Theme.Lighten(rc, 0.35), 48)
 		end
 
 		local name = Components.Label({
 			Text = isSecret and "???" or def.DisplayName,
 			Size = UDim2.new(1, -8, 0, 18),
-			Position = UDim2.fromOffset(4, 106),
+			Position = UDim2.fromOffset(4, 156),
 			TextSize = 13,
 			Color = Color3.new(1, 1, 1),
 			XAlign = Enum.TextXAlignment.Center,
@@ -776,7 +916,7 @@ local function showHatchConfirm(eggId: string)
 		Components.Label({
 			Text = isSecret and "SECRET" or string.format("%.2f%%", entry.Weight / total * 100),
 			Size = UDim2.new(1, -8, 0, 16),
-			Position = UDim2.fromOffset(4, 126),
+			Position = UDim2.fromOffset(4, 176),
 			TextSize = 11,
 			Bold = false,
 			Color = isSecret and Theme.Colors.TextFaint or Color3.new(1, 1, 1),
@@ -1023,6 +1163,9 @@ local function showHatchReveal(eggId: string, results: { any })
 		TweenService:Create(egg, TweenInfo.new(0.12), { TextTransparency = 1 }):Play()
 		task.wait(0.12)
 		egg:Destroy()
+		if Controllers.SoundController then
+			Controllers.SoundController:Play("HatchReveal")
+		end
 		TweenService:Create(flash, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
 
 		if not overlay.Parent then
@@ -1085,17 +1228,45 @@ end
 -- Floating name above a world pet: pet name (rarity color) + "Lv N · Grade".
 -- Built once per model inside syncPetsFor -- text never updates per-frame;
 -- level-ups refresh via the EquippedPets attribute (which rebuilds models).
+local function findPetBillboardAdornee(model: Instance): BasePart?
+	if model:IsA("BasePart") then
+		return model
+	end
+	if not model:IsA("Model") then
+		return nil
+	end
+	if model.PrimaryPart then
+		return model.PrimaryPart
+	end
+
+	local bestPart: BasePart?
+	local bestVolume = 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local size = descendant.Size
+			local volume = size.X * size.Y * size.Z
+			if volume > bestVolume then
+				bestPart = descendant
+				bestVolume = volume
+			end
+		end
+	end
+	return bestPart
+end
+
 local function attachPetBillboard(model: Instance, pet: any)
 	local def = CompanionConfig.Companions[pet.Id]
 	if not def then
 		return
 	end
-	local adornee: BasePart? = if model:IsA("BasePart")
-		then model
-		elseif model:IsA("Model") then (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart"))
-		else nil
+	local adornee = findPetBillboardAdornee(model)
 	if not adornee then
 		return
+	end
+	local modelHeight = adornee.Size.Y
+	if model:IsA("Model") then
+		local _, boundsSize = model:GetBoundingBox()
+		modelHeight = boundsSize.Y
 	end
 	local rarityColor = (Theme.RarityColors :: any)[def.Rarity] or Theme.Colors.TextPrimary
 	local grade = pet.Grade or "C"
@@ -1104,31 +1275,64 @@ local function attachPetBillboard(model: Instance, pet: any)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "PetTag"
 	billboard.Adornee = adornee
-	billboard.Size = UDim2.fromOffset(120, 34)
-	billboard.StudsOffset = Vector3.new(0, 2.2, 0)
-	billboard.MaxDistance = 60
+	billboard.Size = UDim2.fromOffset(160, 52)
+	billboard.StudsOffset = Vector3.new(0, math.max(modelHeight * 0.55 + 1.15, 2.3), 0)
+	billboard.MaxDistance = 75
 	billboard.LightInfluence = 0
+	billboard.AlwaysOnTop = true
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.Size = UDim2.new(1, 0, 0, 18)
+	nameLabel.Size = UDim2.new(1, 0, 0, 22)
 	nameLabel.Font = Theme.Font
 	nameLabel.Text = (pet.Shiny and "✨ " or "") .. def.DisplayName
-	nameLabel.TextSize = 12
+	nameLabel.TextSize = 16
 	nameLabel.TextColor3 = rarityColor
-	nameLabel.TextStrokeTransparency = 0.5
+	nameLabel.TextStrokeColor3 = Theme.Colors.Outline
+	nameLabel.TextStrokeTransparency = 0.35
 	nameLabel.Parent = billboard
 
-	local infoLabel = Instance.new("TextLabel")
-	infoLabel.BackgroundTransparency = 1
-	infoLabel.Size = UDim2.new(1, 0, 0, 14)
-	infoLabel.Position = UDim2.fromOffset(0, 18)
-	infoLabel.Font = Enum.Font.GothamBold
-	infoLabel.Text = `Lv {pet.Level or 1} · {grade}`
-	infoLabel.TextSize = 9
-	infoLabel.TextColor3 = gradeColor
-	infoLabel.TextStrokeTransparency = 0.6
-	infoLabel.Parent = billboard
+	local infoRow = Instance.new("Frame")
+	infoRow.AnchorPoint = Vector2.new(0.5, 0)
+	infoRow.BackgroundTransparency = 1
+	infoRow.Position = UDim2.new(0.5, 0, 0, 26)
+	infoRow.Size = UDim2.fromOffset(90, 22)
+	infoRow.Parent = billboard
+
+	local infoLayout = Instance.new("UIListLayout")
+	infoLayout.FillDirection = Enum.FillDirection.Horizontal
+	infoLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	infoLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	infoLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	infoLayout.Padding = UDim.new(0, 6)
+	infoLayout.Parent = infoRow
+
+	local gradeBadge = Instance.new("TextLabel")
+	gradeBadge.BackgroundColor3 = gradeColor
+	gradeBadge.LayoutOrder = 1
+	gradeBadge.Size = UDim2.fromOffset(22, 22)
+	gradeBadge.Font = Theme.Font
+	gradeBadge.Text = grade
+	gradeBadge.TextSize = 13
+	gradeBadge.TextColor3 = Color3.new(1, 1, 1)
+	gradeBadge.TextStrokeColor3 = Theme.Colors.Outline
+	gradeBadge.TextStrokeTransparency = 0.35
+	gradeBadge.Parent = infoRow
+	Components.ApplyCorner(gradeBadge, UDim.new(1, 0))
+	Components.Outline(gradeBadge, 2)
+
+	local levelLabel = Instance.new("TextLabel")
+	levelLabel.BackgroundTransparency = 1
+	levelLabel.LayoutOrder = 2
+	levelLabel.Size = UDim2.fromOffset(52, 22)
+	levelLabel.Font = Enum.Font.GothamBold
+	levelLabel.Text = `Lv {pet.Level or 1}`
+	levelLabel.TextSize = 13
+	levelLabel.TextColor3 = Color3.new(1, 1, 1)
+	levelLabel.TextStrokeColor3 = Theme.Colors.Outline
+	levelLabel.TextStrokeTransparency = 0.45
+	levelLabel.TextXAlignment = Enum.TextXAlignment.Left
+	levelLabel.Parent = infoRow
 
 	billboard.Parent = adornee
 end
@@ -1165,6 +1369,7 @@ local function syncPetsFor(plr: Player)
 		local entry = (AssetConfig.Companions :: any)[pet.Id]
 		local model = entry and AssetResolver.Resolve(entry)
 		if model then
+			applyCompanionModelScale(model, pet.Id)
 			makePetSafe(model)
 			if skipLights then
 				for _, light in model:GetDescendants() do
@@ -1174,6 +1379,8 @@ local function syncPetsFor(plr: Player)
 				end
 			end
 			model.Name = `Pet_{plr.Name}`
+			local def = CompanionConfig.Companions[pet.Id]
+			model:SetAttribute("FollowYaw", if def and def.FollowYaw then def.FollowYaw else 0)
 			model.Parent = workspace
 			if not skipLights then -- LowGraphics: skip billboards too
 				attachPetBillboard(model, pet)
@@ -1195,10 +1402,13 @@ local function updatePetPositions(dt: number)
 			local angle = (index / #models) * math.pi * 2
 			local offset = Vector3.new(math.cos(angle) * 4, 1 + math.sin(os.clock() * 2 + index) * 0.4, math.sin(angle) * 4)
 			local target = root.Position - root.CFrame.LookVector * 3 + offset
+			local followYaw = model:GetAttribute("FollowYaw")
+			local yawOffset = if type(followYaw) == "number" then math.rad(followYaw) else 0
+			local targetCF = CFrame.lookAt(target, target + root.CFrame.LookVector) * CFrame.Angles(0, yawOffset, 0)
 			if model:IsA("BasePart") then
-				model.Position = model.Position:Lerp(target, math.min(dt * 6, 1))
+				model.CFrame = model.CFrame:Lerp(targetCF, math.min(dt * 6, 1))
 			elseif model:IsA("Model") then
-				model:PivotTo(model:GetPivot():Lerp(CFrame.new(target), math.min(dt * 6, 1)))
+				model:PivotTo(model:GetPivot():Lerp(targetCF, math.min(dt * 6, 1)))
 			end
 		end
 	end

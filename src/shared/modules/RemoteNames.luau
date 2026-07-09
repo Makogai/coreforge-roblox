@@ -87,7 +87,7 @@ local RemoteNames: { [string]: { [string]: RemoteDef } } = {
 		DataChanged = { Name = "DataChanged", Kind = "Event", Direction = "S2C" }, -- (topLevelKey, newValue)
 		Notify = { Name = "Notify", Kind = "Event", Direction = "S2C" }, -- (kind, message)
 		FloatingText = { Name = "FloatingText", Kind = "Event", Direction = "S2C" }, -- (worldPos, text, colorName)
-		UpdateSetting = { Name = "UpdateSetting", Kind = "Event", Direction = "C2S" }, -- (settingKey, boolValue)
+		UpdateSetting = { Name = "UpdateSetting", Kind = "Event", Direction = "C2S" }, -- (settingKey, bool|number)
 		GetProfileView = { Name = "GetProfileView", Kind = "Function", Direction = "C2S" }, -- (targetUserId) -> public profile
 		GetLeaderboard = { Name = "GetLeaderboard", Kind = "Function", Direction = "C2S" }, -- (statName) -> entries
 		TutorialUpdate = { Name = "TutorialUpdate", Kind = "Event", Direction = "S2C" }, -- (step, completed)

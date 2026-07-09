@@ -103,17 +103,24 @@ local AssetConfig = {
 	},
 
 	-- ===== Sounds ============================================================
-	-- Free Roblox-provided sound ids as placeholders; swap freely.
+	-- PASTE SOUND IDS HERE. Use "rbxassetid://123456789".
+	-- Volume is 0-1. PlaybackSpeed is optional. Leave Id as rbxassetid://0 to skip.
 	Sounds = {
-		MineHit = { Id = "rbxassetid://9114221327", Volume = 0.5 }, -- stone hit (placeholder)
-		NodeBreak = { Id = "rbxassetid://9114221327", Volume = 0.8 },
+		MineHit = { Id = "rbxassetid://87668602821268", Volume = 0.8, Positional = false }, -- stone hit
+		NodeBreak = { Id = "rbxassetid://135076986499326", Volume = 0.8, Positional = false },
 		Sell = { Id = "rbxassetid://9113651695", Volume = 0.6 }, -- coins (placeholder)
 		Purchase = { Id = "rbxassetid://9113651695", Volume = 0.6 },
+		UIOpen = { Id = "rbxassetid://9113652775", Volume = 0.25 },
+		UIClose = { Id = "rbxassetid://9113652775", Volume = 0.2, PlaybackSpeed = 0.9 },
+		UIClick = { Id = "rbxassetid://139719503904449", Volume = 0.8, PlaybackSpeed = 1.2 },
 		HatchStart = { Id = "rbxassetid://9114065882", Volume = 0.6 },
 		HatchReveal = { Id = "rbxassetid://9114065882", Volume = 0.8 },
+		PetEquip = { Id = "rbxassetid://9114065882", Volume = 0.8, PlaybackSpeed = 1.15 },
+		PetDelete = { Id = "rbxassetid://9113652775", Volume = 0.35, PlaybackSpeed = 0.8 },
 		QuestComplete = { Id = "rbxassetid://9114065882", Volume = 0.7 },
 		Error = { Id = "rbxassetid://9113652775", Volume = 0.5 },
 		Notify = { Id = "rbxassetid://9114065882", Volume = 0.4 },
+		ZoneTravel = { Id = "rbxassetid://9114065882", Volume = 0.55 },
 		Ascend = { Id = "rbxassetid://9114065882", Volume = 1.0 },
 	},
 
@@ -121,10 +128,11 @@ local AssetConfig = {
 	-- ██ PASTE YOUR MUSIC IDS HERE ██ MusicController loops through them (2D,
 	-- non-positional). Leave the list empty to disable music. Volume 0-1.
 	Music = {
-		Volume = 0.35,
+		Volume = 0.1,
 		Tracks = {
-			-- "rbxassetid://0",
-			-- "rbxassetid://0",
+			"rbxassetid://135055193420375",
+			"rbxassetid://116422145091046",
+			"rbxassetid://116559173414570",
 		},
 	},
 

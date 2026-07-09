@@ -336,7 +336,13 @@ function ZoneController:Start()
 	end)
 
 	Remotes.GetEvent("Zones", "ZoneResult").OnClientEvent:Connect(function(_zoneId, ok, reason)
+		if ok and Controllers.SoundController then
+			Controllers.SoundController:Play("ZoneTravel")
+		end
 		if not ok and reason then
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Error")
+			end
 			Controllers.NotificationController:Toast("error", tostring(reason))
 		end
 		refresh()
@@ -344,8 +350,14 @@ function ZoneController:Start()
 
 	Remotes.GetEvent("Zones", "AscendResult").OnClientEvent:Connect(function(ok, result)
 		if ok then
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Ascend")
+			end
 			Controllers.NotificationController:Toast("reward", `✨ ASCENDED! +{result} Core Shards`, true)
 		else
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Error")
+			end
 			Controllers.NotificationController:Toast("error", tostring(result))
 		end
 	end)

@@ -740,19 +740,22 @@ function Components.Panel(props: {
 	sizeConstraint.MaxSize = Vector2.new(modal.MaxWidth, modal.MaxHeight)
 	sizeConstraint.Parent = panel
 
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, 0, 0, modal.HeaderHeight)
-	header.BackgroundTransparency = 1
-	header.ZIndex = 5
-	header.Parent = panel
+local headerTopInset = 18
+local headerSideInset = 14
+
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, modal.HeaderHeight + headerTopInset)
+header.BackgroundTransparency = 1
+header.ZIndex = 5
+header.Parent = panel
 
 	local divider = Instance.new("Frame")
 	divider.BackgroundColor3 = accent
 	divider.BackgroundTransparency = 0.82
 	divider.BorderSizePixel = 0
-	divider.Size = UDim2.new(1, -modal.Padding * 2, 0, 1)
-	divider.Position = UDim2.new(0, modal.Padding, 1, -1)
+	divider.Size = UDim2.new(1, -(modal.Padding + headerSideInset) * 2, 0, 1)
+	divider.Position = UDim2.new(0, modal.Padding + headerSideInset, 1, -1)
 	divider.Parent = header
 
 	-- no cross-panel fallback: without an explicit HeaderIconId the chip
@@ -766,12 +769,12 @@ function Components.Panel(props: {
 		IconId = headerIconId,
 		Parent = header,
 	})
-	chip.Position = UDim2.fromOffset(modal.Padding, 16)
+	chip.Position = UDim2.fromOffset(modal.Padding + headerSideInset, 16 + headerTopInset)
 
 	local titleLabel = Components.Label({
 		Text = props.Title,
 		Size = UDim2.new(1, -160, 0, 30),
-		Position = UDim2.fromOffset(modal.Padding + 58, 12),
+		Position = UDim2.fromOffset(modal.Padding + headerSideInset + 58, 12 + headerTopInset),
 		TextSize = Theme.TextSizes.Title + 6, -- big chunky headline
 		Color = Color3.new(1, 1, 1),
 		Parent = header,
@@ -782,7 +785,7 @@ function Components.Panel(props: {
 		Components.Label({
 			Text = props.Subtitle,
 			Size = UDim2.new(1, -160, 0, 18),
-			Position = UDim2.fromOffset(modal.Padding + 58, 44),
+			Position = UDim2.fromOffset(modal.Padding + headerSideInset + 58, 44 + headerTopInset),
 			TextSize = 12,
 			Bold = false,
 			Color = Theme.Colors.TextMuted,
@@ -794,7 +797,7 @@ function Components.Panel(props: {
 	local closeButton = Instance.new("TextButton")
 	closeButton.Name = "CloseButton"
 	closeButton.AnchorPoint = Vector2.new(1, 0)
-	closeButton.Position = UDim2.new(1, -modal.Padding, 0, 14)
+	closeButton.Position = UDim2.new(1, -(modal.Padding + headerSideInset), 0, 14 + headerTopInset)
 	closeButton.Size = UDim2.fromOffset(42, 42)
 	closeButton.BackgroundColor3 = Theme.Colors.CloseRed
 	closeButton.Font = Theme.FontBold
@@ -870,11 +873,22 @@ function Components.Panel(props: {
 		end)
 	end
 
-	local contentTop = modal.HeaderHeight + 8
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.Position = UDim2.new(0, modal.Padding, 0, contentTop)
-	content.Size = UDim2.new(1, -modal.Padding * 2, 1, -(contentTop + modal.Padding))
+local contentPadX = modal.Padding + 16
+local contentPadTop = modal.HeaderHeight + 20
+local contentPadBottom = modal.Padding + 18
+
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Position = UDim2.fromOffset(contentPadX, contentPadTop)
+content.Size = UDim2.new(
+	1,
+	-contentPadX * 2,
+	1,
+	-(contentPadTop + contentPadBottom)
+)
+content.BackgroundTransparency = 1
+content.ClipsDescendants = false
+content.Parent = panel
 	content.BackgroundTransparency = 1
 	content.ClipsDescendants = false
 	content.Parent = panel

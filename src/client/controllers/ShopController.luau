@@ -423,6 +423,9 @@ function ShopController:Start()
 	Remotes.GetEvent("Monetization", "PurchaseGranted").OnClientEvent:Connect(function(productKey)
 		local def = MonetizationConfig.Products[productKey]
 		if def then
+			if Controllers.SoundController then
+				Controllers.SoundController:Play("Purchase")
+			end
 			Controllers.NotificationController:Toast("reward", `Purchased: {def.DisplayName}!`, true)
 		end
 	end)

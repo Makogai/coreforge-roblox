@@ -55,7 +55,7 @@ local ZoneConfig: { [string]: ZoneDef } = {
 		DisplayName = "Ember Island",
 		Order = 2,
 		Unlock = { Coins = 2_500 },
-		Origin = Vector3.new(260, 65, 0),
+		Origin = Vector3.new(660, 65, 0),
 		IslandSize = Vector3.new(150, 8, 150),
 		ThemeColor = Color3.fromRGB(235, 110, 70),
 		NodeIds = { "FireCore", "MagmaCore" },

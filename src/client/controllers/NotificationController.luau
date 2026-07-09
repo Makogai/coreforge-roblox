@@ -40,6 +40,10 @@ function NotificationController:Toast(kind: string, message: string, forceShow: 
 	end
 
 	local style = KIND_STYLE[kind] or KIND_STYLE.info
+	if Controllers.SoundController then
+		local soundKey = if kind == "error" then "Error" elseif kind == "success" then "QuestComplete" else "Notify"
+		Controllers.SoundController:Play(soundKey)
+	end
 
 	local toast = Instance.new("Frame")
 	toast.Size = UDim2.new(1, 0, 0, 0)

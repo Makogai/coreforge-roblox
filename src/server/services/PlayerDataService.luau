@@ -96,7 +96,7 @@ local function makeTemplate()
 		LastSeenChangelog = "",
 
 		Settings = {
-			Music = true, SFX = true, TradesEnabled = true,
+			Music = true, SFX = true, MusicVolume = 1, SFXVolume = 1, TradesEnabled = true,
 			UIAnimations = true, FloatingNumbers = true, ShowOtherPets = true,
 			LowGraphics = false, Notifications = true, ShowQuestTracker = true,
 		},
@@ -466,14 +466,29 @@ function PlayerDataService:Start()
 	end)
 
 	-- Settings updates: the ONLY client-writable data, whitelisted to known
-	-- boolean keys.
-	local ALLOWED_SETTINGS = {
+	-- Settings updates: the ONLY client-writable data, whitelisted to known keys.
+	local BOOLEAN_SETTINGS = {
 		Music = true, SFX = true, TradesEnabled = true,
 		UIAnimations = true, FloatingNumbers = true, ShowOtherPets = true,
 		LowGraphics = true, Notifications = true, ShowQuestTracker = true,
 	}
+	local NUMBER_SETTINGS = {
+		MusicVolume = true, SFXVolume = true,
+	}
 	Remotes.GetEvent("UI", "UpdateSetting").OnServerEvent:Connect(function(player, key, value)
-		if type(key) ~= "string" or not ALLOWED_SETTINGS[key] or type(value) ~= "boolean" then
+		if type(key) ~= "string" then
+			return
+		end
+		if BOOLEAN_SETTINGS[key] then
+			if type(value) ~= "boolean" then
+				return
+			end
+		elseif NUMBER_SETTINGS[key] then
+			if type(value) ~= "number" then
+				return
+			end
+			value = math.clamp(value, 0, 1)
+		else
 			return
 		end
 		PlayerDataService:Update(player, function(profile)

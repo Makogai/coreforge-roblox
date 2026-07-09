@@ -93,15 +93,15 @@ local Ranks: { RankDef } = {
 -- Key = rank Id. When set, the overhead shows this image instead of the text
 -- pill. Make a transparent PNG per rank (~300x80), upload, paste the id here.
 local TitleImages: { [string]: string } = {
-	-- Drifter = "rbxassetid://0",
-	-- Prospector = "rbxassetid://0",
-	-- Miner = "rbxassetid://0",
-	-- Forgehand = "rbxassetid://0",
-	-- Islander = "rbxassetid://0",
-	Ascendant = "rbxassetid://114111512609038",
-	-- Corebreaker = "rbxassetid://0",
-	-- Grandforger = "rbxassetid://0",
-	-- IsleLegend = "rbxassetid://0",
+	Drifter = "rbxassetid://109736002993077",
+	Prospector = "rbxassetid://129776748890062",
+	Miner = "rbxassetid://124476298546736",
+	Forgehand = "rbxassetid://93574924552316",
+	Islander = "rbxassetid://74922502868256",
+	Ascendant = "rbxassetid://72528680949238",
+	Corebreaker = "rbxassetid://79516907093760",
+	Grandforger = "rbxassetid://113830272434850",
+	IsleLegend = "rbxassetid://134627101876977",
 }
 for _, def in Ranks do
 	def.TitleImage = TitleImages[def.Id]

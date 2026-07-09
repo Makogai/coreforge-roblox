@@ -208,6 +208,9 @@ function UIController:OpenPanel(name: string)
 	if entry.NavHolder then
 		SideMenuButton.SetSelected(entry.NavHolder, true)
 	end
+	if Controllers.SoundController then
+		Controllers.SoundController:Play("UIOpen")
+	end
 	if Theme.AnimationsEnabled then
 		local scale = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 		scale.Parent = panel
@@ -229,6 +232,7 @@ end
 
 function UIController:ClosePanel(name: string)
 	local entry = panels[name]
+	local wasOpen = entry and entry.Instance and entry.Instance.Visible
 	if entry and entry.Instance then
 		entry.Instance.Visible = false
 	end
@@ -239,6 +243,9 @@ function UIController:ClosePanel(name: string)
 		openPanelName = nil
 		backdrop.Visible = false
 		updateModalLayerVisibility()
+	end
+	if wasOpen and Controllers.SoundController then
+		Controllers.SoundController:Play("UIClose")
 	end
 end
 

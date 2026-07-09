@@ -55,6 +55,9 @@ for _, moduleScript in controllersFolder:GetChildren() do
 		Controllers[moduleScript.Name] = require(moduleScript)
 	end
 end
+if Controllers.MusicController then
+	Controllers.SoundController = Controllers.MusicController
+end
 
 -- HUDController MUST be last: it reads the complete panel registry (built by
 -- every controller below calling UIController:RegisterPanel) to construct
